@@ -71,6 +71,8 @@ theorem eq_zero_of_le_zero {base : NatGtOne} {a : base.Fin} (h : a ≤ base.zero
 theorem le_zero_iff' {base : NatGtOne} {y : base.Fin} : y ≤ 0 ↔ y = 0 :=
   Iff.intro Fin.eq_zero_of_le_zero (fun h => by rw [h]; exact Fin.le_refl 0)
 
+theorem toNat_zero_eq_zero {base : NatGtOne} : Fin.toNat base.zero = 0 := rfl
+
 end Fin
 
 namespace FinBase
@@ -177,6 +179,13 @@ theorem singleton_coe_eq_coe_singleton {α β : Type} [CoeOut α β] {a : α} : 
 
 theorem cons_coe_eq_coe_cons_coe {α β : Type} [CoeOut α β]  {a : α} {as : List α} :
   ((a::as) : List β)  = (a : β) :: (as : List β) := rfl
+
+theorem coe_coe_eq_coe {α β : Type} [CoeOut α β]  {a : α} : ((a : β) : β) = (a : β) := rfl
+
+theorem mapCoe_mapCoe_eq_mapCoe {α β : Type} [ca : CoeOut α β] [cb : CoeOut β β] {hcb : cb = ⟨id⟩} {a : List α}  :
+  @(@a.mapCoe α β ca).mapCoe β β cb = (@a.mapCoe α β ca) := by
+    rw [List.mapCoe.eq_def, CoeOut.coe.eq_def, hcb]
+    simp only [id_eq, map_id_fun']
 
 def toListNat {base : NatGtOne} (l : List base.Fin) : List Nat := (l : List Nat)
 
@@ -292,6 +301,63 @@ def decNoTrailingZero {α : Type} [Zero α] [DecidableEq α] (l : List α) : Dec
 
 instance instdDecNoTrailingZero (α : Type) [Zero α] [DecidableEq α] (l : List α) : Decidable (l.noTrailingZero) :=
   l.decNoTrailingZero
+
+def toNat {α : Type} [CoeOut α Nat] (l : List α) (base : NatGtOne) : Nat :=
+  helper l.mapCoe base 1 0 where
+    helper (a : List Nat) (base : NatGtOne) (factor acc : Nat) : Nat  :=
+      match a with
+      | [] => acc
+      | x::xs => helper xs base (factor * base.val) (x * factor + acc)
+
+/-
+required for enabling `List.toNat` also to be applied to arguments of type `List Nat`
+-/
+instance instCoeOutNatNat : CoeOut Nat Nat := ⟨id⟩
+
+theorem toNat_helper_nil {α : Type} [CoeOut α Nat] {base : NatGtOne} {factor acc : Nat} :
+  toNat.helper ([] : List α) base factor acc = acc := rfl
+
+theorem toNat_nil_eq {α : Type} [CoeOut α Nat] {base : NatGtOne}  :
+  ([] : List α).toNat base = 0 := rfl
+
+theorem toNat_helper_eq {α : Type} [CoeOut α Nat] {l : List α} {base : NatGtOne} {factor acc : Nat} :
+  toNat.helper l base factor acc = acc + factor * (toNat.helper l base 1 0) := by
+  induction l generalizing factor acc with
+  | nil => simp_all only [toNat_helper_nil, Nat.mul_zero, Nat.add_zero]
+  | cons head tail ih =>
+    unfold toNat.helper
+    simp only [Nat.one_mul, Nat.mul_one, Nat.add_zero]
+    split
+    · contradiction
+    · rename_i l x xs hl
+      simp only [cons_mapCoe_eq_cons_coe_mapCoe] at hl
+      have : tail.mapCoe = xs := (List.cons_eq_cons.mp hl).right
+      rw [← this, ih]
+      rw (occs := .pos [2]) [ih]
+      calc x * factor + acc + factor * base.val * toNat.helper tail.mapCoe base 1 0
+          = acc + x * factor + factor * base.val * toNat.helper tail.mapCoe base 1 0 := by
+            rw [Nat.add_comm (x * factor) acc]
+        _ = acc + factor * x + factor * base.val * toNat.helper tail.mapCoe base 1 0 := by
+            rw [Nat.mul_comm x factor]
+        _ = acc + factor * x + factor * (base.val * toNat.helper tail.mapCoe base 1 0) := by
+            rw [Nat.mul_assoc]
+        _ = acc + (factor * x + factor * (base.val * toNat.helper tail.mapCoe base 1 0)) := by
+            rw [Nat.add_assoc]
+        _ = acc + factor * (x + base.val * toNat.helper tail.mapCoe base 1 0) := by
+            rw [← Nat.left_distrib factor x (base.val * toNat.helper tail.mapCoe base 1 0)]
+
+theorem toNat_helper_cons_eq {α : Type} [CoeOut α Nat] {x : α} {xs : List α} {base : NatGtOne} :
+  toNat.helper (x::xs) base 1 0 = x + base.val * (toNat.helper xs base 1 0) := by
+  simp only [toNat.helper, Nat.one_mul, Nat.add_zero, Nat.mul_one]
+  exact toNat_helper_eq
+
+theorem toNat_cons_eq {α : Type} [CoeOut α Nat] {x : α} {xs : List α} {base : NatGtOne} :
+  (x::xs).toNat base = x + base.val * xs.toNat base := toNat_helper_cons_eq
+
+theorem toListNat_toNat_eq_toNat {base : NatGtOne} {l : List base.Fin} : l.toListNat.toNat base = l.toNat base := by
+  simp only [toListNat, toNat]
+  rw [mapCoe_mapCoe_eq_mapCoe]
+  simp only [instCoeOutNatNat]
 
 end List
 end List
@@ -520,38 +586,14 @@ end ToListNat
 
 section toNat
 
-def toNat {base : NatGtOne} (n : TZNumeral base) : Nat :=
-  helper base n.toListNat 1 0 where
-  helper (base : NatGtOne) (a : List Nat) (factor acc : Nat) : Nat  :=
-    match a with
-    | [] => acc
-    | x::xs => helper base xs (factor * base.val) (x * factor + acc)
+def toNat {base : NatGtOne} (n : TZNumeral base) : Nat := n.digits.toNat base
 
-theorem toNat_helper_nil_eq {base : NatGtOne} {factor acc : Nat} :
-  toNat.helper base [] factor acc = acc := rfl
-
-theorem toNat_helper_eq {base : NatGtOne} {a : List Nat} {factor acc : Nat} :
-  toNat.helper base a factor acc = acc + factor * (toNat.helper base a 1 0) := by
-  induction a generalizing factor acc with
-  | nil => simp_all only [toNat_helper_nil_eq, Nat.mul_zero, Nat.add_zero]
-  | cons head tail ih =>
-    unfold toNat.helper
-    simp only [Nat.one_mul, Nat.mul_one, Nat.add_zero]
-    rw [ih, Nat.add_comm (head * factor) acc]
-    rw (occs := .pos [2]) [ih]
-    rw [Nat.mul_add, Nat.mul_assoc, Nat.add_assoc, Nat.mul_comm]
-
-theorem toNat_helper_cons_eq {base : NatGtOne} {x : Nat} {xs : List Nat}  :
-  toNat.helper base (x::xs) 1 0 = x + base.val * (toNat.helper base xs 1 0) := by
-  simp only [toNat.helper, Nat.one_mul, Nat.add_zero, Nat.mul_one]
-  rw [toNat_helper_eq]
-
-theorem toNat_zero_eq_zero {base : NatGtOne} : @toNat base zero = 0 := rfl
+theorem toNat_zero_eq_zero {base : NatGtOne} : (@zero base).toNat = 0 := rfl
 
 theorem toNat_cons_eq {base : NatGtOne} {x : base.Fin} {xs : TZNumeral base}  :
-  toNat (cons x xs) = x + base.val * (toNat xs) := by
-  simp only [toNat, cons]
-  exact toNat_helper_cons_eq
+  (cons x xs).toNat = x + base.val * (toNat xs) := by
+  simp only [toNat, cons, toNat]
+  exact List.toNat_helper_cons_eq
 
 end toNat
 

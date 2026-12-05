@@ -11,21 +11,22 @@ namespace TZNumeral
 
 def hSub {base : NatGtOne} (a b : TZNumeral base) : TZNumeral base where
   digits := if a ≤ b then [] else helper base a.digits b.digits 0 where
-  helper (base : NatGtOne) (a b : List base.Fin) (n : Nat) : List base.Fin :=
-    let rec checkForCarry (base : NatGtOne) (x y : base.Fin) (xs ys : List base.Fin) (n : Nat) : List base.Fin :=
-      let n' := n % base.val
-      if g : y.val + n' ≤ x.val then
-        -- assert that the value is not changed via the cast to `Fin base.val` which performs ... % base.val
-        have : x.val - y.val - n' < base.val := Nat.sub_sub_lt_of y.val n' x.isLt
-        -- for the head of the list, explicitly construct an element of `Fin base.val` instead of using the cast from `Nat` to `Fin base.val` which would provide the same result
-        ⟨x.val - y.val - n', this⟩ :: (helper base xs ys (n / base.val))
-      else
-        have : base.val + x.val - y.val - n' < base.val := Nat.add_sub_sub_lt_of_not_le base.val_pos g
-        ⟨base.val + x.val - y.val - n', this⟩ :: (helper base xs ys (1 + n / base.val))
-    match a, b with
-    | [], _ => []
-    | x::xs, [] => checkForCarry base x base.zero xs [] n
-    | x::xs, y::ys => checkForCarry base x y xs ys n
+    helper (base : NatGtOne) (a b : List base.Fin) (n : Nat) : List base.Fin :=
+      let rec checkForCarry (base : NatGtOne) (x y : base.Fin) (xs ys : List base.Fin) (n : Nat) : List base.Fin :=
+        let n' := n % base.val
+        if g : y.val + n' ≤ x.val then
+          /- assert that the value is not changed via the cast to `Fin base.val` which performs ... % base.val -/
+          have : x.val - y.val - n' < base.val := Nat.sub_sub_lt_of y.val n' x.isLt
+          /- for the head of the list, explicitly construct an element of `Fin base.val` instead of using the
+             cast from `Nat` to `Fin base.val`, which would provide the same result -/
+          ⟨x.val - y.val - n', this⟩ :: (helper base xs ys (n / base.val))
+        else
+          have : base.val + x.val - y.val - n' < base.val := Nat.add_sub_sub_lt_of_not_le base.val_pos g
+          ⟨base.val + x.val - y.val - n', this⟩ :: (helper base xs ys (1 + n / base.val))
+      match a, b with
+      | [], _ => []
+      | x::xs, [] => checkForCarry base x base.zero xs [] n
+      | x::xs, y::ys => checkForCarry base x y xs ys n
 
 instance {base : NatGtOne} : HSub (TZNumeral base) (TZNumeral base) (TZNumeral base) := ⟨hSub⟩
 instance {base : NatGtOne} : HSub (Numeral base) (Numeral base) (TZNumeral base) := ⟨fun n ↦ fun m ↦ n.hSub m⟩
@@ -152,98 +153,19 @@ theorem hSub_helper_checkForCarry_succ_eq_of_lt_lt {base : NatGtOne} {x y : base
       simp only [Nat.div_eq_zero_iff.mpr (.inr h1), Nat.div_eq_zero_iff.mpr (.inr hn), and_true]
       exact h6
 
-theorem hSub_helper_checkForCarry_succ_eq_of_lt_eq {base : NatGtOne} {x y : base.Fin}
-  {xs ys : List base.Fin} {n : Nat} (hy : y.val + 1 < base.val) :
-  hSub.helper.checkForCarry base x ⟨Fin.toNat y + 1, hy⟩ xs ys n = hSub.helper.checkForCarry base x y xs ys (n + 1) := by
-  simp only [hSub.helper.checkForCarry]
-  split
-  · rename _ => g1; simp only [Fin.toNat] at g1; split
-    · rename _=> g2 -- case isTrue.isTrue
-      simp
-      sorry
-    · rename _=> g2
-      simp
-      sorry
-  · rename _=> g1; simp only [Fin.toNat] at g1; split
-    · rename _=> g2
-      simp
-      sorry
-    · rename _=> g2 -- case isFalse.isFalse
-      simp
-      sorry
-
-def x : base10.Fin := ⟨9, by  decide⟩
-#eval x
-
-def xs : List  base10.Fin := [base10.one]
-#eval xs
-
-def y : base10.Fin := base10.zero
-#eval y
-
-def ys : List base10.Fin := [base10.zero]
-#eval ys
-
 def n : Nat := 9
-#eval n
+def x : base10.Fin := 7
+def y : base10.Fin := 8
+theorem hy : y.val + 1 < base10.val := by decide
 
-#eval ↑x - (Fin.toNat y + 1) - n
-#eval ↑x - ↑y
-
-#eval hSub.helper.checkForCarry base10 x (y + 1) xs ys n
-#eval hSub.helper.checkForCarry base10 x y xs ys (n + 1)
-
-#eval hSub.helper base10 xs ys (n / base10.val)
-#eval hSub.helper base10 xs ys ((n + 1) / base10.val)
-
-#eval hSub.helper base10 xs ys 0
-#eval hSub.helper base10 xs ys 1
-#eval hSub.helper base10 xs ys 2
-#eval hSub.helper base10 xs ys 3
-
-theorem hSub_helper_checkForCarry_succ_eq_of {base : NatGtOne} {x y : base.Fin}
-  {xs ys : List base.Fin} {n : Nat} (h : y.val + 1 < base.val) :
-  hSub.helper.checkForCarry base x ⟨Fin.toNat y + 1, h⟩ xs ys n = hSub.helper.checkForCarry base x y xs ys (n + 1) := by
-  induction n using Nat.strongRecOn generalizing x y xs ys with
-  | _ l ih =>
-    unfold hSub.helper.checkForCarry
-    if g : l = 0 then
-      rw [g]
-      simp only [Nat.zero_mod, Nat.zero_div, Nat.sub_zero, Nat.zero_add]
-      simp only [Nat.mod_eq_of_lt base.property, Nat.div_eq_of_lt base.property, Nat.add_zero]
-      rfl
-    else
-      sorry
-
-theorem hSub_helper_succ_cons_eq_of {base : NatGtOne} {y : base.Fin} {a ys : List base.Fin} {n : Nat} (h : y.val + 1 < base.val) :
-  hSub.helper base a (⟨y + 1, h⟩ :: ys) n = hSub.helper base a (y :: ys) (n + 1) := by
-  unfold hSub.helper
-  match a with
-  | [] => simp only
-  | x :: xs => simp only ; sorry
-
-/-
-  unfold hSub.helper hSub.helper.checkForCarry
-  have h1 : y.val + 1 + n = y.val + (n + 1) := by
-    rw [Nat.add_assoc]
-    rw (occs := .pos [2]) [Nat.add_comm]
-  -- https://leanprover-community.github.io/mathlib4_docs/Init/Data/Nat/Div/Lemmas.html#Nat.add_mod_eq_sub
-  match a with
-  | [] => simp only
-  | x::xs =>
-    if g : y.val + 1 + n ≤ x.val then
-      have h2 : y.val + (n + 1) ≤ x.val := by rwa [← h1]
-      simp only [Fin.toNat_eq_val, Nat.sub_add_eq, Nat.sub_right_comm]
-      -- ↑y + 1 + n % base.val = ↑y + (n + 1) % base.val
-      sorry
-    else
-      have h2 : ¬ y.val + (n + 1) ≤ x.val := by rwa [← h1]
-      simp only [Fin.toNat_eq_val, g, Nat.sub_add_eq, Nat.sub_right_comm]
-      sorry
--/
+#eval hSub.helper.checkForCarry base10 x ⟨Fin.toNat y + 1, hy⟩ [] [] n = hSub.helper.checkForCarry base10 x y [] [] (n + 1)
+#eval hSub.helper.checkForCarry base10 x ⟨Fin.toNat y + 1, hy⟩ [] [] n
+#eval hSub.helper.checkForCarry base10 x y [] [] (n + 1)
 
 theorem hSub_helper_add_cons_eq {base : NatGtOne} {n : Nat} {y : base.Fin} {a ys : List base.Fin} {n : Nat} (h : y.val + n < base.val)  :
   hSub.helper base a (⟨y.val + n, h⟩ :: ys) n = hSub.helper base a (y :: ys) n := by sorry
 
+theorem hSub_helper_toNat_eq {base : NatGtOne} {n : Nat} {a b : List base.Fin} {n : Nat} (h : b.toNat base + n ≤ a.toNat base) :
+  (hSub.helper base a b n).toNat base = (a.toNat base) - (b.toNat base) - n := by sorry
 
 end TZNumeral

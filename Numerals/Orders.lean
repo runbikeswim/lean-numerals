@@ -323,53 +323,51 @@ instance instIsLinearPreorderLe {base : NatGtOne} : Std.IsLinearPreorder (TZNume
 
 section ToNat_LessThanOrEqualTo
 
-theorem toNat_helper_le_of_le_helper {base : NatGtOne} {a b : List base.Fin}
-  (h : le.helper base a b) : toNat.helper base a.toListNat 1 0 ≤ toNat.helper base b.toListNat 1 0 := by
+theorem toNat_le_of_le_helper {base : NatGtOne} {a b : List base.Fin}
+  (h : le.helper base a b) : a.toNat base ≤ b.toNat base := by
   induction a generalizing b with
   | nil =>
-    simp only [List.toListNat_nil_eq, toNat_helper_nil_eq, Nat.zero_le]
+    simp only [List.toNat_nil_eq, Nat.zero_le]
   | cons x xs ih =>
     match b with
     | [] =>
       have : equiv.helper base [] (x::xs) := equiv_helper_nil_of_le_helper_nil h
-      have : toNat.helper base (x :: xs).toListNat 1 0 = 0 := toNat_helper_eq_zero_of_equiv_helper_nil this
+      have : (x :: xs).toNat base = 0 := toNat_eq_zero_of_equiv_helper_nil this
       simp only [this, Nat.zero_le]
     | y::ys =>
       simp only [le_helper_cons_iff] at h
-      simp only [List.cons_toListNat_eq, toNat_helper_cons_eq]
+      simp only [List.toNat_cons_eq]
       if g : equiv.helper base xs ys then
         simp only [g, reduceIte] at h
-        have : toNat.helper base xs.toListNat 1 0 ≤ toNat.helper base ys.toListNat 1 0 :=
-            ih (le_helper_of_equiv_helper g)
-        calc ↑x + base.val * toNat.helper base xs.toListNat 1 0 ≤ ↑y + base.val * toNat.helper base xs.toListNat 1 0 :=
-            Nat.add_le_add_right h (base.val * toNat.helper base xs.toListNat 1 0)
-          _ ≤ ↑y + base.val * toNat.helper base ys.toListNat 1 0 :=
+        have : xs.toNat base ≤ ys.toNat base := ih (le_helper_of_equiv_helper g)
+        calc ↑x + base.val * xs.toNat base ≤ ↑y + base.val * xs.toNat base :=
+            Nat.add_le_add_right h (base.val * xs.toNat base)
+          _ ≤ ↑y + base.val * ys.toNat base :=
             Nat.add_le_add_left (Nat.mul_le_mul_left base.val this) ↑y
       else
         simp only [g, reduceIte] at h
         have h1 : ↑x < base.val := Fin.isLt x
-        have h2 : toNat.helper base xs.toListNat 1 0 ≤ toNat.helper base ys.toListNat 1 0 := ih h
-        have h3 : toNat.helper base xs.toListNat 1 0 ≠ toNat.helper base ys.toListNat 1 0 := by
+        have h2 : xs.toNat base ≤ ys.toNat base := ih h
+        have h3 : xs.toNat base ≠ ys.toNat base := by
           intro hc
           exact absurd (equiv_helper_of_toNat_helper_eq hc) g
-        have h4 : toNat.helper base xs.toListNat 1 0 < toNat.helper base ys.toListNat 1 0 := Nat.lt_of_le_of_ne h2 h3
+        have h4 : xs.toNat base < ys.toNat base := Nat.lt_of_le_of_ne h2 h3
         exact Nat.le_of_lt (Nat.add_mul_lt_of_lt_of_lt h4 h1)
 
 theorem toNat_le_of_le {base : NatGtOne} {a b : TZNumeral base} (h : a ≤ b) : a.toNat ≤ b.toNat :=
-  toNat_helper_le_of_le_helper h
+  toNat_le_of_le_helper h
 
-theorem le_helper_of_toNat_helper_le {base : NatGtOne} {a b : List base.Fin}
-  (h : toNat.helper base a.toListNat 1 0 ≤ toNat.helper base b.toListNat 1 0) : le.helper base a b := by
+theorem le_helper_of_toNat_le {base : NatGtOne} {a b : List base.Fin}
+  (h : a.toNat base ≤ b.toNat base) : le.helper base a b := by
   induction a generalizing b with
   | nil => exact le_helper_nil
   | cons x xs ih =>
     match b with
     | [] =>
-      simp only [List.toListNat_nil_eq, toNat_helper_nil_eq, Nat.le_zero] at h
-      rw (occs := .pos [2])[← @toNat_helper_nil_eq base 1 0] at h
+      simp only [List.toNat_nil_eq, Nat.le_zero] at h
       exact le_helper_of_equiv_helper (equiv_helper_of_toNat_helper_eq h)
     | y::ys =>
-      simp only [List.cons_toListNat_eq, toNat_helper_cons_eq] at h
+      simp only [List.toNat_cons_eq] at h
       simp only [le.helper]
       if g: equiv.helper base xs ys then
         simp only [g, reduceIte]
@@ -377,19 +375,19 @@ theorem le_helper_of_toNat_helper_le {base : NatGtOne} {a b : List base.Fin}
         exact Nat.le_of_add_le_add_right h
       else
         simp only [g, reduceIte]
-        have h1 : toNat.helper base xs.toListNat 1 0 ≠ toNat.helper base ys.toListNat 1 0 := by
+        have h1 : xs.toNat base ≠ ys.toNat base := by
           intro hc
           exact absurd (equiv_helper_of_toNat_helper_eq hc) g
-        have h2 : toNat.helper base xs.toListNat 1 0 ≤ toNat.helper base ys.toListNat 1 0 :=
+        have h2 : xs.toNat base ≤ ys.toNat base :=
           (Nat.add_mul_le_iff_le_of h1 (Fin.isLt x) (Fin.isLt y)).mp h
         exact ih h2
 
 theorem le_of_toNat_le {base : NatGtOne} {a b : TZNumeral base}
-  (h : a.toNat ≤ b.toNat) : a ≤ b := le_helper_of_toNat_helper_le h
+  (h : a.toNat ≤ b.toNat) : a ≤ b := le_helper_of_toNat_le h
 
 theorem le_helper_iff_toNat_helper_le {base : NatGtOne} {a b : List base.Fin} :
-  le.helper base a b ↔ toNat.helper base a.toListNat 1 0 ≤ toNat.helper base b.toListNat 1 0 :=
-  Iff.intro toNat_helper_le_of_le_helper le_helper_of_toNat_helper_le
+  le.helper base a b ↔ a.toNat base ≤ b.toNat base :=
+  Iff.intro toNat_le_of_le_helper le_helper_of_toNat_le
 
 theorem le_iff_toNat_le {base : NatGtOne} {a b : TZNumeral base} : a ≤ b ↔ a.toNat ≤ b.toNat :=
   le_helper_iff_toNat_helper_le
@@ -808,38 +806,38 @@ end LessThanOrEqual_LessThan
 
 section ToNat_LessThan
 
-theorem toNat_helper_lt_toNat_helper_of_lt_helper {base : NatGtOne} {a b : List base.Fin} (h : lt.helper base a b) :
-  toNat.helper base a.toListNat 1 0 < toNat.helper base b.toListNat  1 0 := by
-  have h1 : toNat.helper base a.toListNat  1 0 ≤ toNat.helper base b.toListNat  1 0 :=
-    toNat_helper_le_of_le_helper (le_helper_of_lt_helper h)
+theorem toNat_lt_of_lt_helper {base : NatGtOne} {a b : List base.Fin} (h : lt.helper base a b) :
+  a.toNat base < b.toNat base := by
+  have h1 : a.toNat base ≤ b.toNat base :=
+    toNat_le_of_le_helper (le_helper_of_lt_helper h)
   have h2 : ¬ equiv.helper base a b := not_equiv_helper_of_lt_helper h
-  have h3 : toNat.helper base a.toListNat  1 0 = toNat.helper base b.toListNat  1 0 ↔ equiv.helper base a b :=
+  have h3 : a.toNat base = b.toNat base ↔ equiv.helper base a b :=
     Iff.symm equiv_helper_iff_toNat_helper_eq
-  have h4 : ¬ toNat.helper base a.toListNat 1 0 = toNat.helper base b.toListNat  1 0 :=
+  have h4 : ¬ a.toNat base = b.toNat base :=
     (Classical.iff_iff_not_iff_not.mp h3).mpr h2
   exact Nat.lt_of_le_of_ne h1 h4
 
-theorem toNat_lt_toNat_of_lt {base : NatGtOne} {a b : TZNumeral base} (h : a < b) : a.toNat < b.toNat :=
-  toNat_helper_lt_toNat_helper_of_lt_helper h
+theorem toNat_lt_of_lt {base : NatGtOne} {a b : TZNumeral base} (h : a < b) : a.toNat < b.toNat :=
+  toNat_lt_of_lt_helper h
 
-theorem lt_helper_of_toNat_helper_lt_toNat_helper {base : NatGtOne} {a b : List base.Fin}
-  (h : toNat.helper base a.toListNat  1 0 < toNat.helper base b.toListNat  1 0) : lt.helper base a b := by
-  have h1 : toNat.helper base a.toListNat  1 0 ≤ toNat.helper base b.toListNat  1 0 := Nat.le_of_lt h
-  have h2 : ¬ toNat.helper base a.toListNat  1 0 = toNat.helper base b.toListNat  1 0 := Nat.ne_of_lt h
-  have h3 : toNat.helper base a.toListNat  1 0 = toNat.helper base b.toListNat  1 0 ↔ equiv.helper base a b :=
+theorem lt_helper_of_toNat_lt {base : NatGtOne} {a b : List base.Fin}
+  (h : a.toNat base < b.toNat base) : lt.helper base a b := by
+  have h1 : a.toNat base ≤ b.toNat base := Nat.le_of_lt h
+  have h2 : ¬ a.toNat base = b.toNat base := Nat.ne_of_lt h
+  have h3 : a.toNat base = b.toNat base ↔ equiv.helper base a b :=
     Iff.symm equiv_helper_iff_toNat_helper_eq
   have h4 : ¬ equiv.helper base a b := (Classical.iff_iff_not_iff_not.mp h3).mp h2
-  exact lt_helper_iff_le_helper_and_not_equiv_helper.mpr (And.intro (le_helper_of_toNat_helper_le h1) h4)
+  exact lt_helper_iff_le_helper_and_not_equiv_helper.mpr (And.intro (le_helper_of_toNat_le h1) h4)
 
 theorem lt_of_toNat_lt_toNat {base : NatGtOne} {a b : TZNumeral base} (h : a.toNat < b.toNat) : a < b :=
-  lt_helper_of_toNat_helper_lt_toNat_helper h
+  lt_helper_of_toNat_lt h
 
-theorem lt_helper_iff_toNat_helper_lt_toNat_helper {base : NatGtOne} {a b : List base.Fin} :
-  lt.helper base a b ↔ toNat.helper base a.toListNat 1 0 < toNat.helper base b.toListNat  1 0 :=
-    Iff.intro toNat_helper_lt_toNat_helper_of_lt_helper lt_helper_of_toNat_helper_lt_toNat_helper
+theorem lt_helper_iff_toNat_lt {base : NatGtOne} {a b : List base.Fin} :
+  lt.helper base a b ↔ a.toNat base < b.toNat base :=
+    Iff.intro toNat_lt_of_lt_helper lt_helper_of_toNat_lt
 
 theorem lt_iff_toNat_lt {base : NatGtOne} {a b : TZNumeral base} : a < b ↔ a.toNat < b.toNat :=
-  lt_helper_iff_toNat_helper_lt_toNat_helper
+  lt_helper_iff_toNat_lt
 
 end ToNat_LessThan
 
@@ -973,6 +971,6 @@ instance instLawfulOrderLT {base : NatGtOne} : Std.LawfulOrderLT (Numeral base) 
   lt_iff a b := @lt_iff_le_and_not_le base a b
 
 theorem lt_iff_toNat_lt {base : NatGtOne} {a b : Numeral base} : a < b ↔ a.toNat < b.toNat :=
-  TZNumeral.lt_helper_iff_toNat_helper_lt_toNat_helper
+  TZNumeral.lt_helper_iff_toNat_lt
 
 end Numeral

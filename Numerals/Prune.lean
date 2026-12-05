@@ -147,42 +147,55 @@ end NoTrailingZero_Prune
 
 section ToNat_Prune
 
-theorem toNat_helper_prune_helper_nil_eq {base : NatGtOne} {n : Nat} :
-  toNat.helper base (prune.helper base [] n).toListNat 1 0 = n := by
+theorem prune_helper_nil_toNat_eq {base : NatGtOne} {n : Nat} :
+  (prune.helper base [] n).toNat base = n := by
   induction n using Nat.strongRecOn with
   | _ l ih =>
     match gl : l with
-    | 0 => simp only [prune_helper_nil_zero_eq_nil, List.toListNat, List.mapCoe, List.map_nil, toNat.helper]
+    | 0 =>
+      simp only [prune_helper_nil_zero_eq_nil]
+      exact List.toNat_nil_eq
     | k + 1 =>
       have : (k + 1) / base.val < k + 1 := Nat.div_lt_self (Nat.succ_pos k) base.property
-      simp only [List.toListNat, List.mapCoe, CoeOut.coe] at ih
-      simp only [prune.helper, List.toListNat, List.mapCoe, List.map_cons, toNat_helper_cons_eq, FinBase.ofNat, CoeOut.coe]
-      simp only [ih ((k + 1) / base.val) this]
-      rw [Nat.add_comm]
-      exact Nat.div_add_mod (k + 1) base.val
+      simp only [prune.helper, List.toNat_cons_eq, ih ((k + 1) / base.val) this]
+      calc CoeOut.coe (FinBase.ofNat (k + 1)) + base.val * ((k + 1) / base.val)
+          = (k + 1) % base.val + base.val * ((k + 1) / base.val) := by rw [FinBase.coeToNat_ofNat_eq_mod]
+        _ = base.val * ((k + 1) / base.val) + (k + 1) % base.val := Nat.add_comm ((k + 1) % base.val) (base.val * ((k + 1) / base.val))
+        _ = k + 1 := Nat.div_add_mod (k + 1) base.val
 
-theorem toNat_helper_prune_helper_toListNat_eq {base : NatGtOne} {a : List Nat} {n : Nat} :
-  toNat.helper base (prune.helper base a n).toListNat 1 0
-    = n + (toNat.helper base (prune.helper base a 0).toListNat 1 0) := by
+theorem prune_helper_toNat_eq {base : NatGtOne} {a : List Nat} {n : Nat} :
+  (prune.helper base a n).toNat base = n + (prune.helper base a 0).toNat base := by
   induction a generalizing n with
-  | nil => simp only [toNat_helper_prune_helper_nil_eq, Nat.add_zero]
+  | nil => simp only [prune_helper_nil_toNat_eq, Nat.add_zero]
   | cons x xs ih =>
-    simp only [prune_helper_cons_eq, List.toListNat, List.mapCoe, CoeOut.coe, FinBase.ofNat] at ⊢ ih
-    simp only [List.map_cons, toNat_helper_cons_eq, Nat.add_zero]
-    rw [@ih ((x + n) / base.val), @ih (x / base.val), Nat.mul_add, ← Nat.add_assoc, Nat.mul_add]
-    rw (occs := .pos [2]) [← Nat.add_assoc]
-    simp only [Fin.toNat, Nat.mod_add_div (x + n) base.val, Nat.mod_add_div x base.val, ← Nat.add_assoc]
-    rw (occs := .pos [2]) [Nat.add_comm]
-
-theorem toNat_helper_prune_helper_mapCoe_eq {base : NatGtOne} {a : List Nat} {n : Nat} :
-  toNat.helper base (prune.helper base a n).mapCoe 1 0
-    = n + (toNat.helper base (prune.helper base a 0).mapCoe 1 0) :=
-  toNat_helper_prune_helper_toListNat_eq
+    simp only [prune_helper_cons_eq, List.toNat_cons_eq, Nat.add_zero, FinBase.coeToNat_ofNat_eq_mod]
+    rw [@ih ((x + n) / base.val), @ih (x / base.val)]
+    calc (x + n) % base.val + base.val * ((x + n) / base.val + (prune.helper base xs 0).toNat base)
+        = (x + n) % base.val + (base.val * ((x + n) / base.val) + base.val * (prune.helper base xs 0).toNat base) := by
+          rw [Nat.left_distrib base.val ((x + n) / base.val) ((prune.helper base xs 0).toNat base)]
+      _ = (x + n) % base.val + base.val * ((x + n) / base.val) + base.val * (prune.helper base xs 0).toNat base := by
+          rw [← Nat.add_assoc ((x + n) % base.val) (base.val * ((x + n) / base.val)) (base.val * (prune.helper base xs 0).toNat base)]
+      _ = base.val * ((x + n) / base.val) + (x + n) % base.val + base.val * (prune.helper base xs 0).toNat base := by
+          rw [Nat.add_comm ((x + n) % base.val) (base.val * ((x + n) / base.val))]
+      _ = (x + n) + base.val * (prune.helper base xs 0).toNat base := by
+          rw [Nat.div_add_mod (x + n) base.val]
+      _ = (n + x) + base.val * (prune.helper base xs 0).toNat base := by
+          rw [Nat.add_comm x n]
+      _ = n + (x + base.val * (prune.helper base xs 0).toNat base) := by
+          rw [Nat.add_assoc n x (base.val * (prune.helper base xs 0).toNat base)]
+      _ = n + (base.val * (x / base.val) + x % base.val + base.val * (prune.helper base xs 0).toNat base) := by
+          rw [Nat.div_add_mod x base.val]
+      _ = n + (x % base.val + base.val * (x / base.val) + base.val * (prune.helper base xs 0).toNat base) := by
+          rw [Nat.add_comm (base.val * (x / base.val)) (x % base.val)]
+      _ = n + (x % base.val + (base.val * (x / base.val) + base.val * (prune.helper base xs 0).toNat base)) := by
+          rw [Nat.add_assoc (x % base.val) (base.val * (x / base.val)) (base.val * (prune.helper base xs 0).toNat base)]
+      _ = n + (x % base.val + base.val * (x / base.val + (prune.helper base xs 0).toNat base)) := by
+          rw [← Nat.left_distrib base.val (x / base.val) ((prune.helper base xs 0).toNat base)]
 
 theorem toNat_prune_eq_add_toNat_prune_zero {base : NatGtOne} {a : TZNumeral base} {n : Nat}  :
   @toNat base (prune a.toListNat n) = n + @toNat base (prune a.toListNat 0) := by
   simp only [prune, toNat, toListNat]
-  exact toNat_helper_prune_helper_toListNat_eq
+  exact prune_helper_toNat_eq
 
 theorem toNat_prune_eq_add_toNat {base : NatGtOne} {a : TZNumeral base} {n : Nat}  :
   @toNat base (prune a.toListNat n) = n + a.toNat := by

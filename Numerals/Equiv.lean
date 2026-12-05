@@ -254,46 +254,49 @@ end Equiv_NoTrailingZero
 
 section ToNat_Equiv
 
-theorem toNat_helper_eq_zero_of_equiv_helper_nil {base : NatGtOne} {a : List base.Fin}
-  (h: equiv.helper base [] a) : toNat.helper base a.toListNat 1 0 = 0 := by
+theorem toNat_eq_zero_of_equiv_helper_nil {base : NatGtOne} {a : List base.Fin}
+  (h: equiv.helper base [] a) : a.toNat base = 0 := by
   induction a with
-  | nil => exact toNat_helper_nil_eq
+  | nil => exact List.toNat_nil_eq
   | cons x xs ih =>
     simp only [equiv_helper_nil_iff, List.all_cons, Bool.and_eq_true] at h
     have h1 : x = 0 := beq_iff_eq.mp h.left
-    have h2 : toNat.helper base xs.toListNat 1 0 = 0 := ih (equiv_helper_nil_iff.mpr h.right)
-    simp only [List.cons_toListNat_eq, toNat_helper_cons_eq, h1, h2, Nat.add_eq_zero_iff]
-    simp only [Nat.mul_zero, and_true]
+    have h2 : xs.toNat base = 0 := ih (equiv_helper_nil_iff.mpr h.right)
+    simp only [List.toNat_cons_eq, h1, CoeOut.coe, h2, Nat.mul_zero,  Nat.add_zero]
     rfl
 
 theorem toNat_eq_zero_of_zero_equiv {base : NatGtOne} {a : TZNumeral base} (h: 0 ≈ a) :
-  a.toNat = 0 := toNat_helper_eq_zero_of_equiv_helper_nil h
+  a.toNat = 0 := toNat_eq_zero_of_equiv_helper_nil h
 
 theorem toNat_helper_eq_of_equiv_helper {base : NatGtOne} {a b : List base.Fin} (h: equiv.helper base a b) :
-  toNat.helper base a.toListNat 1 0 = toNat.helper base b.toListNat 1 0 := by
+  a.toNat base = b.toNat base := by
   induction a generalizing b with
-  | nil => simp only [List.toListNat_nil_eq, toNat_helper_eq_zero_of_equiv_helper_nil h, toNat_helper_nil_eq]
+  | nil =>
+    simp only [List.toNat_nil_eq]
+    exact Eq.symm (toNat_eq_zero_of_equiv_helper_nil h)
   | cons x xs ih =>
     match b with
-    | [] => simp only [List.toListNat_nil_eq, toNat_helper_eq_zero_of_equiv_helper_nil (equiv_helper_symm h), toNat_helper_nil_eq]
+    | [] =>
+      simp only [List.toNat_nil_eq]
+      exact toNat_eq_zero_of_equiv_helper_nil (equiv_symm h)
     | y::ys =>
       simp only [equiv_helper_cons_iff] at h
-      simp only [List.cons_toListNat_eq, toNat_helper_cons_eq]
+      rw [List.toNat_cons_eq, List.toNat_cons_eq]
       simp only [h.left, ih h.right]
 
 theorem toNat_eq_of_equiv {base : NatGtOne} {a b : TZNumeral base} (h: a ≈ b) :
   a.toNat = b.toNat := toNat_helper_eq_of_equiv_helper h
 
-theorem equiv_helper_nil_of_toNat_helper_eq_zero {base : NatGtOne} {a : List base.Fin}
-  (h: toNat.helper base a.toListNat 1 0 = 0) : equiv.helper base [] a := by
+theorem equiv_helper_nil_of_toNat_eq_zero {base : NatGtOne} {a : List base.Fin}
+  (h: a.toNat base = 0) : equiv.helper base [] a := by
   induction a with
   | nil => exact equiv_helper_refl
   | cons x xs ih =>
-    simp only [List.cons_toListNat_eq, toNat_helper_cons_eq] at h
+    simp only [List.toNat_cons_eq] at h
     have h1 : x = 0 := Fin.eq_of_val_eq (Nat.eq_zero_of_add_eq_zero_right h)
-    have h2 : base.val = 0 ∨ toNat.helper base xs.toListNat 1 0 = 0 :=
+    have h2 : base.val = 0 ∨ xs.toNat base = 0 :=
       Nat.zero_eq_mul.mp (Eq.symm (Nat.eq_zero_of_add_eq_zero_left h))
-    have h3 : toNat.helper base xs.toListNat 1 0 = 0 := by
+    have h3 : xs.toNat base = 0 := by
       cases h2 with
       | inl h2l => exact absurd h2l base.val_ne_zero
       | inr h2r => exact h2r
@@ -303,22 +306,21 @@ theorem equiv_helper_nil_of_toNat_helper_eq_zero {base : NatGtOne} {a : List bas
     exact And.intro (beq_iff_eq.mpr h1) h5
 
 theorem equiv_zero_of_toNat_eq_zero {base : NatGtOne} {a : TZNumeral base} (h: a.toNat = 0) :
-  0 ≈ a := equiv_helper_nil_of_toNat_helper_eq_zero h
+  0 ≈ a := equiv_helper_nil_of_toNat_eq_zero h
 
-theorem equiv_helper_of_toNat_helper_eq {base : NatGtOne} {a b : List base.Fin}
-  (h: toNat.helper base a.toListNat 1 0 = toNat.helper base b.toListNat 1 0) :
+theorem equiv_helper_of_toNat_helper_eq {base : NatGtOne} {a b : List base.Fin} (h: a.toNat base = b.toNat base) :
   equiv.helper base a b := by
   induction a generalizing b with
-  | nil => rw [List.toListNat_nil_eq, toNat_helper_nil_eq] at h; exact equiv_helper_nil_of_toNat_helper_eq_zero (Eq.symm h)
+  | nil => rw [List.toNat_nil_eq] at h; exact equiv_helper_nil_of_toNat_eq_zero (Eq.symm h)
   | cons x xs ih =>
     match g: b with
     | [] =>
-      rw [List.toListNat_nil_eq, toNat_helper_nil_eq] at h
-      exact equiv_helper_symm (equiv_helper_nil_of_toNat_helper_eq_zero h)
+      rw [List.toNat_nil_eq] at h
+      exact equiv_helper_symm (equiv_helper_nil_of_toNat_eq_zero h)
     | y::ys =>
-      simp only [List.cons_toListNat_eq, toNat_helper_cons_eq] at h
+      simp only [List.toNat_cons_eq] at h
       simp only [equiv_helper_cons_iff]
-      have : x.val = y.val ∧ toNat.helper base xs.toListNat 1 0 = toNat.helper base ys.toListNat 1 0 :=
+      have : x.val = y.val ∧ xs.toNat base = ys.toNat base :=
         (Nat.add_mul_eq_iff_eq_and_eq_of (Fin.isLt x) (Fin.isLt y)).mp h
       exact And.intro (Fin.eq_of_val_eq this.left) (ih this.right)
 
@@ -326,7 +328,7 @@ theorem equiv_of_toNat_eq {base : NatGtOne} {a b : TZNumeral base}
   (h: a.toNat = b.toNat) : a ≈ b := equiv_helper_of_toNat_helper_eq h
 
 theorem equiv_helper_iff_toNat_helper_eq {base : NatGtOne} {a b : List base.Fin} :
-  equiv.helper base a b ↔ toNat.helper base a.toListNat 1 0 = toNat.helper base b.toListNat 1 0 :=
+  equiv.helper base a b ↔ a.toNat base = b.toNat base :=
   Iff.intro toNat_helper_eq_of_equiv_helper equiv_helper_of_toNat_helper_eq
 
 theorem equiv_iff_toNat_eq {base : NatGtOne} {a b : TZNumeral base} :

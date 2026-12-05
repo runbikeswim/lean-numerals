@@ -137,35 +137,33 @@ end NoTrailingZero_AddDigits
 
 section ToNat_AddDigits
 
-theorem toNat_helper_addDigits_helper_distrib {base : NatGtOne} {a b : List base.Fin} :
-  toNat.helper base (addDigits.helper base a b) 1 0
-    = (toNat.helper base a.toListNat 1 0) + (toNat.helper base b.toListNat 1 0) := by
+theorem addDigits_helper_toNat_distrib {base : NatGtOne} {a b : List base.Fin} :
+  (addDigits.helper base a b).toNat base = a.toNat base + b.toNat base := by
   induction a generalizing b with
   | nil =>
-    simp only [List.toListNat_nil_eq, addDigits_helper_comm, addDigits_helper_nil_eq_toListNat]
-    simp only [toNat_helper_nil_eq, Nat.zero_add]
+    simp only [List.toNat_nil_eq, addDigits_helper_comm, addDigits_helper_nil_eq_toListNat]
+    simp only [Nat.zero_add, List.toListNat_toNat_eq_toNat]
   | cons x xs ih =>
     match b with
     | [] =>
-      simp only [List.toListNat_nil_eq, addDigits_helper_nil_eq_toListNat]
-      simp only [toNat_helper_nil_eq, Nat.add_zero]
+      simp only [List.toNat_nil_eq, addDigits_helper_nil_eq_toListNat]
+      simp only [Nat.add_zero, List.toListNat_toNat_eq_toNat]
     | y::ys =>
-      simp only [addDigits_helper_cons_cons_eq, List.cons_toListNat_eq]
-      simp only [toNat_helper_cons_eq, ih, Nat.mul_add]
-      calc ↑x + ↑y + (base.val * toNat.helper base xs.toListNat 1 0 + base.val * toNat.helper base ys.toListNat 1 0)
-          = ↑x + ↑y + base.val * toNat.helper base xs.toListNat 1 0 + base.val * toNat.helper base ys.toListNat 1 0
-            := by rw [← Nat.add_assoc]
-        _ = ↑x + (↑y + base.val * toNat.helper base xs.toListNat 1 0) + base.val * toNat.helper base ys.toListNat 1 0
-            := by rw [← Nat.add_assoc]
-        _ = ↑x + (base.val * toNat.helper base xs.toListNat 1 0 + ↑y) + base.val * toNat.helper base ys.toListNat 1 0
-            := by rw (occs := .pos [3]) [Nat.add_comm]
-        _ = ↑x + base.val * toNat.helper base xs.toListNat 1 0 + ↑y + base.val * toNat.helper base ys.toListNat 1 0
-            := by rw [← Nat.add_assoc]
-        _ = ↑x + base.val * toNat.helper base xs.toListNat 1 0 + (↑y + base.val * toNat.helper base ys.toListNat 1 0)
-            := by rw [← Nat.add_assoc]
+      simp only [addDigits_helper_cons_cons_eq, List.toNat_cons_eq, ih, Nat.mul_add]
+      calc ↑x + ↑y + (base.val * xs.toNat base + base.val * ys.toNat base)
+          = ↑x + ↑y + base.val * xs.toNat base + base.val * ys.toNat base := by
+            rw [← Nat.add_assoc]
+        _ = ↑x + (↑y + base.val * xs.toNat base) + base.val * ys.toNat base := by
+            rw [← Nat.add_assoc]
+        _ = ↑x + (base.val * xs.toNat base + ↑y) + base.val * ys.toNat base := by
+            rw (occs := .pos [3]) [Nat.add_comm]
+        _ = ↑x + base.val * xs.toNat base + ↑y + base.val * ys.toNat base := by
+            rw [← Nat.add_assoc]
+        _ = ↑x + base.val * xs.toNat base + (↑y + base.val * ys.toNat base) := by
+            rw [← Nat.add_assoc]
 
-theorem toNat_helper_addDigits_distrib {base : NatGtOne} {a b : TZNumeral base} :
-  toNat.helper base (addDigits a b) 1 0 = a.toNat + b.toNat := toNat_helper_addDigits_helper_distrib
+theorem addDigits_toNat_distrib {base : NatGtOne} {a b : TZNumeral base} :
+  (addDigits a b).toNat base = a.toNat + b.toNat := addDigits_helper_toNat_distrib
 
 end ToNat_AddDigits
 
@@ -429,9 +427,8 @@ end NoTrailingZero_Add
 
 section ToNat_Add
 
-theorem toNat_helper_prune_helper_addDigits_helper_nil_mapCoe_eq {base : NatGtOne} {a : List base.Fin} :
-  toNat.helper base (prune.helper base (addDigits.helper base a []) 0).mapCoe 1 0 =
-    toNat.helper base a.mapCoe 1 0  := by
+theorem prune_helper_addDigits_helper_nil_toNat_eq {base : NatGtOne} {a : List base.Fin} :
+  (prune.helper base (addDigits.helper base a []) 0).toNat base = a.toNat base  := by
     simp only [addDigits_helper_nil_eq_toListNat, prune_helper_toListAux_eq]
 
 theorem coe_toNat_add_add_mul_add_div_eq (base : NatGtOne) (x y : base.Fin) :
@@ -445,43 +442,41 @@ theorem coe_toNat_add_add_mul_add_div_add_add_eq (base : NatGtOne) (x y : base.F
   CoeOut.coe (@FinBase.ofNat base (↑x + ↑y)) + base.val * ((↑x + ↑y) / base.val + (n + m)) =
   CoeOut.coe x + base.val * n + (CoeOut.coe y + base.val * m) := by
   calc CoeOut.coe (@FinBase.ofNat base (↑x + ↑y)) + base.val * ((↑x + ↑y) / base.val + (n + m))
-      = CoeOut.coe (@FinBase.ofNat base (↑x + ↑y)) + (base.val * ((↑x + ↑y) / base.val) + base.val * (n + m))
-        := by rw [Nat.left_distrib base.val ((↑x + ↑y) / base.val) (n + m)]
-    _ = CoeOut.coe (@FinBase.ofNat base (↑x + ↑y)) + base.val * ((↑x + ↑y) / base.val) + base.val * (n + m)
-        := by rw [← Nat.add_assoc (CoeOut.coe (@FinBase.ofNat base (↑x + ↑y)))
-                      (base.val * ((↑x + ↑y) / base.val)) (base.val * (n + m))]
+      = CoeOut.coe (@FinBase.ofNat base (↑x + ↑y)) + (base.val * ((↑x + ↑y) / base.val) + base.val * (n + m)) := by
+          rw [Nat.left_distrib base.val ((↑x + ↑y) / base.val) (n + m)]
+    _ = CoeOut.coe (@FinBase.ofNat base (↑x + ↑y)) + base.val * ((↑x + ↑y) / base.val) + base.val * (n + m) := by
+          rw [← Nat.add_assoc (CoeOut.coe (@FinBase.ofNat base (↑x + ↑y)))
+              (base.val * ((↑x + ↑y) / base.val)) (base.val * (n + m))]
     _ = CoeOut.coe x + CoeOut.coe y + base.val * (n + m) := by rw [coe_toNat_add_add_mul_add_div_eq]
     _ = CoeOut.coe x + CoeOut.coe y + (base.val * n + base.val * m) := by rw [Nat.mul_add base.val n m]
-    _ = CoeOut.coe x + CoeOut.coe y + base.val * n + base.val * m
-        := by rw [← Nat.add_assoc (CoeOut.coe x + CoeOut.coe y) (base.val * n) (base.val * m)]
-    _ = CoeOut.coe x + (base.val * n + CoeOut.coe y) + base.val * m
-        := by rw [Nat.add_assoc (CoeOut.coe x) (CoeOut.coe y) (base.val * n),
-                  Nat.add_comm (CoeOut.coe y) (base.val * n)]
-    _ = CoeOut.coe x + base.val * n + CoeOut.coe y + base.val * m
-        := by rw [← Nat.add_assoc (CoeOut.coe x) (base.val * n) (CoeOut.coe y)]
-    _ = CoeOut.coe x + base.val * n + (CoeOut.coe y + base.val * m)
-       := by rw [Nat.add_assoc (CoeOut.coe x + base.val * n) (CoeOut.coe y) (base.val * m)]
+    _ = CoeOut.coe x + CoeOut.coe y + base.val * n + base.val * m := by
+        rw [← Nat.add_assoc (CoeOut.coe x + CoeOut.coe y) (base.val * n) (base.val * m)]
+    _ = CoeOut.coe x + (base.val * n + CoeOut.coe y) + base.val * m := by
+        rw [Nat.add_assoc (CoeOut.coe x) (CoeOut.coe y) (base.val * n),
+            Nat.add_comm (CoeOut.coe y) (base.val * n)]
+    _ = CoeOut.coe x + base.val * n + CoeOut.coe y + base.val * m := by
+        rw [← Nat.add_assoc (CoeOut.coe x) (base.val * n) (CoeOut.coe y)]
+    _ = CoeOut.coe x + base.val * n + (CoeOut.coe y + base.val * m) := by
+        rw [Nat.add_assoc (CoeOut.coe x + base.val * n) (CoeOut.coe y) (base.val * m)]
 
-theorem toNat_helper_prune_helper_addDigits_helper_mapCoe_eq {base : NatGtOne} {a b : List base.Fin} :
-  toNat.helper base (prune.helper base (addDigits.helper base a b) 0).mapCoe 1 0 =
-    toNat.helper base a.mapCoe 1 0 + toNat.helper base b.mapCoe 1 0 := by
+theorem prune_helper_addDigits_helper_toNat_eq {base : NatGtOne} {a b : List base.Fin} :
+  (prune.helper base (addDigits.helper base a b) 0).toNat base = a.toNat base + b.toNat base := by
     induction a generalizing b with
     | nil =>
-      simp only [List.nil_mapCoe_eq_nil, toNat_helper_nil_eq, Nat.zero_add, addDigits_helper_comm]
-      exact toNat_helper_prune_helper_addDigits_helper_nil_mapCoe_eq
+      simp only [List.toNat_nil_eq, Nat.zero_add, addDigits_helper_comm]
+      exact prune_helper_addDigits_helper_nil_toNat_eq
     | cons x xs ih =>
       match b with
-      | [] => exact toNat_helper_prune_helper_addDigits_helper_nil_mapCoe_eq
+      | [] => exact prune_helper_addDigits_helper_nil_toNat_eq
       | y::ys =>
-        simp only [addDigits_helper_cons_cons_eq, prune.helper, Nat.add_zero]
-        simp only [List.cons_mapCoe_eq_cons_coe_mapCoe, toNat_helper_cons_eq]
-        rw [toNat_helper_prune_helper_mapCoe_eq, ih]
-        exact coe_toNat_add_add_mul_add_div_add_add_eq base x y (toNat.helper base xs.mapCoe 1 0) (toNat.helper base ys.mapCoe 1 0)
+        simp only [addDigits_helper_cons_cons_eq, prune.helper, Nat.add_zero, List.toNat_cons_eq]
+        rw [prune_helper_toNat_eq, ih]
+        exact coe_toNat_add_add_mul_add_div_add_add_eq base x y (xs.toNat base) (ys.toNat base)
 
 theorem toNat_helper_hAdd_helper_distrib {base : NatGtOne} {a b : List base.Fin} :
-  toNat.helper base (hAdd.helper base a b 0) 1 0 = (toNat.helper base a 1 0) + (toNat.helper base b 1 0) := by
-  rw [hAdd_helper_eq_prune_helper_addDigits_helper, toNat_helper_prune_helper_mapCoe_eq, Nat.zero_add]
-  exact toNat_helper_prune_helper_addDigits_helper_mapCoe_eq
+  (hAdd.helper base a b 0).toNat base = a.toNat base + b.toNat base := by
+    rw [hAdd_helper_eq_prune_helper_addDigits_helper, prune_helper_toNat_eq, Nat.zero_add]
+    exact prune_helper_addDigits_helper_toNat_eq
 
 theorem add_toNat_distrib {base : NatGtOne} {a b : TZNumeral base} :
   (a + b).toNat  = a.toNat + b.toNat := toNat_helper_hAdd_helper_distrib
