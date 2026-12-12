@@ -149,7 +149,7 @@ theorem addDigits_helper_toNat_distrib {base : NatGtOne} {a b : List base.Fin} :
       simp only [List.toNat_nil_eq, addDigits_helper_nil_eq_toListNat]
       simp only [Nat.add_zero, List.toListNat_toNat_eq_toNat]
     | y::ys =>
-      simp only [addDigits_helper_cons_cons_eq, List.toNat_cons_eq, ih, Nat.mul_add]
+      simp only [addDigits_helper_cons_cons_eq, List.cons_toNat_eq, ih, Nat.mul_add]
       calc ↑x + ↑y + (base.val * xs.toNat base + base.val * ys.toNat base)
           = ↑x + ↑y + base.val * xs.toNat base + base.val * ys.toNat base := by
             rw [← Nat.add_assoc]
@@ -469,7 +469,7 @@ theorem prune_helper_addDigits_helper_toNat_eq {base : NatGtOne} {a b : List bas
       match b with
       | [] => exact prune_helper_addDigits_helper_nil_toNat_eq
       | y::ys =>
-        simp only [addDigits_helper_cons_cons_eq, prune.helper, Nat.add_zero, List.toNat_cons_eq]
+        simp only [addDigits_helper_cons_cons_eq, prune.helper, Nat.add_zero, List.cons_toNat_eq]
         rw [prune_helper_toNat_eq, ih]
         exact coe_toNat_add_add_mul_add_div_add_add_eq base x y (xs.toNat base) (ys.toNat base)
 

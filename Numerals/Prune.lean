@@ -157,7 +157,7 @@ theorem prune_helper_nil_toNat_eq {base : NatGtOne} {n : Nat} :
       exact List.toNat_nil_eq
     | k + 1 =>
       have : (k + 1) / base.val < k + 1 := Nat.div_lt_self (Nat.succ_pos k) base.property
-      simp only [prune.helper, List.toNat_cons_eq, ih ((k + 1) / base.val) this]
+      simp only [prune.helper, List.cons_toNat_eq, ih ((k + 1) / base.val) this]
       calc CoeOut.coe (FinBase.ofNat (k + 1)) + base.val * ((k + 1) / base.val)
           = (k + 1) % base.val + base.val * ((k + 1) / base.val) := by rw [FinBase.coeToNat_ofNat_eq_mod]
         _ = base.val * ((k + 1) / base.val) + (k + 1) % base.val := Nat.add_comm ((k + 1) % base.val) (base.val * ((k + 1) / base.val))
@@ -168,7 +168,7 @@ theorem prune_helper_toNat_eq {base : NatGtOne} {a : List Nat} {n : Nat} :
   induction a generalizing n with
   | nil => simp only [prune_helper_nil_toNat_eq, Nat.add_zero]
   | cons x xs ih =>
-    simp only [prune_helper_cons_eq, List.toNat_cons_eq, Nat.add_zero, FinBase.coeToNat_ofNat_eq_mod]
+    simp only [prune_helper_cons_eq, List.cons_toNat_eq, Nat.add_zero, FinBase.coeToNat_ofNat_eq_mod]
     rw [@ih ((x + n) / base.val), @ih (x / base.val)]
     calc (x + n) % base.val + base.val * ((x + n) / base.val + (prune.helper base xs 0).toNat base)
         = (x + n) % base.val + (base.val * ((x + n) / base.val) + base.val * (prune.helper base xs 0).toNat base) := by

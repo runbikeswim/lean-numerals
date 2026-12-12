@@ -351,13 +351,20 @@ theorem toNat_helper_cons_eq {α : Type} [CoeOut α Nat] {x : α} {xs : List α}
   simp only [toNat.helper, Nat.one_mul, Nat.add_zero, Nat.mul_one]
   exact toNat_helper_eq
 
-theorem toNat_cons_eq {α : Type} [CoeOut α Nat] {x : α} {xs : List α} {base : NatGtOne} :
+theorem cons_toNat_eq {α : Type} [CoeOut α Nat] {x : α} {xs : List α} {base : NatGtOne} :
   (x::xs).toNat base = x + base.val * xs.toNat base := toNat_helper_cons_eq
 
 theorem toListNat_toNat_eq_toNat {base : NatGtOne} {l : List base.Fin} : l.toListNat.toNat base = l.toNat base := by
   simp only [toListNat, toNat]
   rw [mapCoe_mapCoe_eq_mapCoe]
   simp only [instCoeOutNatNat]
+
+theorem add_cons_toNat_eq {base : NatGtOne} {x : base.Fin} {xs : List base.Fin} {n : Nat} (h : x.val + n < base.val) :
+  (⟨x.val + n, h⟩ :: xs).toNat base = n + (x :: xs).toNat base  := by
+  calc (⟨x.val + n, h⟩ :: xs).toNat base = x.val + n + base.val * xs.toNat base := cons_toNat_eq
+    _ = n + x.val + base.val * xs.toNat base := by rw [Nat.add_comm x.val n]
+    _ = n + (x.val + base.val * xs.toNat base) := by rw [Nat.add_assoc n x.val (base.val * xs.toNat base)]
+    _ = n + (x :: xs).toNat base := by simp [cons_toNat_eq, Fin.toNat_eq_val, CoeOut.coe]
 
 end List
 end List
@@ -591,7 +598,7 @@ def toNat {base : NatGtOne} (n : TZNumeral base) : Nat := n.digits.toNat base
 theorem toNat_zero_eq_zero {base : NatGtOne} : (@zero base).toNat = 0 := rfl
 
 theorem toNat_cons_eq {base : NatGtOne} {x : base.Fin} {xs : TZNumeral base}  :
-  (cons x xs).toNat = x + base.val * (toNat xs) := by
+  (cons x xs).toNat = x + base.val * xs.toNat := by
   simp only [toNat, cons, toNat]
   exact List.toNat_helper_cons_eq
 

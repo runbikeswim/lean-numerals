@@ -336,7 +336,7 @@ theorem toNat_le_of_le_helper {base : NatGtOne} {a b : List base.Fin}
       simp only [this, Nat.zero_le]
     | y::ys =>
       simp only [le_helper_cons_iff] at h
-      simp only [List.toNat_cons_eq]
+      simp only [List.cons_toNat_eq]
       if g : equiv.helper base xs ys then
         simp only [g, reduceIte] at h
         have : xs.toNat base ≤ ys.toNat base := ih (le_helper_of_equiv_helper g)
@@ -367,7 +367,7 @@ theorem le_helper_of_toNat_le {base : NatGtOne} {a b : List base.Fin}
       simp only [List.toNat_nil_eq, Nat.le_zero] at h
       exact le_helper_of_equiv_helper (equiv_helper_of_toNat_helper_eq h)
     | y::ys =>
-      simp only [List.toNat_cons_eq] at h
+      simp only [List.cons_toNat_eq] at h
       simp only [le.helper]
       if g: equiv.helper base xs ys then
         simp only [g, reduceIte]

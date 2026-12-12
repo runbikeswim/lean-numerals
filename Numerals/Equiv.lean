@@ -262,7 +262,7 @@ theorem toNat_eq_zero_of_equiv_helper_nil {base : NatGtOne} {a : List base.Fin}
     simp only [equiv_helper_nil_iff, List.all_cons, Bool.and_eq_true] at h
     have h1 : x = 0 := beq_iff_eq.mp h.left
     have h2 : xs.toNat base = 0 := ih (equiv_helper_nil_iff.mpr h.right)
-    simp only [List.toNat_cons_eq, h1, CoeOut.coe, h2, Nat.mul_zero,  Nat.add_zero]
+    simp only [List.cons_toNat_eq, h1, CoeOut.coe, h2, Nat.mul_zero,  Nat.add_zero]
     rfl
 
 theorem toNat_eq_zero_of_zero_equiv {base : NatGtOne} {a : TZNumeral base} (h: 0 ≈ a) :
@@ -281,7 +281,7 @@ theorem toNat_helper_eq_of_equiv_helper {base : NatGtOne} {a b : List base.Fin} 
       exact toNat_eq_zero_of_equiv_helper_nil (equiv_symm h)
     | y::ys =>
       simp only [equiv_helper_cons_iff] at h
-      rw [List.toNat_cons_eq, List.toNat_cons_eq]
+      rw [List.cons_toNat_eq, List.cons_toNat_eq]
       simp only [h.left, ih h.right]
 
 theorem toNat_eq_of_equiv {base : NatGtOne} {a b : TZNumeral base} (h: a ≈ b) :
@@ -292,7 +292,7 @@ theorem equiv_helper_nil_of_toNat_eq_zero {base : NatGtOne} {a : List base.Fin}
   induction a with
   | nil => exact equiv_helper_refl
   | cons x xs ih =>
-    simp only [List.toNat_cons_eq] at h
+    simp only [List.cons_toNat_eq] at h
     have h1 : x = 0 := Fin.eq_of_val_eq (Nat.eq_zero_of_add_eq_zero_right h)
     have h2 : base.val = 0 ∨ xs.toNat base = 0 :=
       Nat.zero_eq_mul.mp (Eq.symm (Nat.eq_zero_of_add_eq_zero_left h))
@@ -318,7 +318,7 @@ theorem equiv_helper_of_toNat_helper_eq {base : NatGtOne} {a b : List base.Fin} 
       rw [List.toNat_nil_eq] at h
       exact equiv_helper_symm (equiv_helper_nil_of_toNat_eq_zero h)
     | y::ys =>
-      simp only [List.toNat_cons_eq] at h
+      simp only [List.cons_toNat_eq] at h
       simp only [equiv_helper_cons_iff]
       have : x.val = y.val ∧ xs.toNat base = ys.toNat base :=
         (Nat.add_mul_eq_iff_eq_and_eq_of (Fin.isLt x) (Fin.isLt y)).mp h
