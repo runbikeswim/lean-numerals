@@ -781,6 +781,9 @@ theorem lt_helper_of_le_helper_of_lt_helper {base : NatGtOne} {a b c : List base
 theorem lt_of_le_of_lt {base : NatGtOne} {a b c : TZNumeral base}
   (hab : a ≤ b) (hbc : b < c) : a < c := lt_helper_of_le_helper_of_lt_helper hab hbc
 
+theorem lt_of_equiv_of_lt {base : NatGtOne} {a b c : TZNumeral base} (hab : a ≈ b) (hbc : b < c) : a < c :=
+  lt_helper_of_le_helper_of_lt_helper (le_of_equiv hab) hbc
+
 theorem lt_helper_iff_le_helper_and_not_le_helper {base : NatGtOne} {a b : List base.Fin} :
   lt.helper base a b ↔ le.helper base a b ∧ ¬ le.helper base b a := by
   constructor
