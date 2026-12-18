@@ -23,14 +23,14 @@ instance instHasEquiv {base : NatGtOne} : HasEquiv (TZNumeral base) := ⟨equiv�
 theorem equiv_iff_equiv_helper_digits {base : NatGtOne} {a b : TZNumeral base} :
   a ≈ b ↔ equiv.helper base a.digits b.digits := by simp only [equiv]
 
-theorem equiv_helper_cons_iff {base : NatGtOne} {x y : Fin base.val} {xs ys : List base.Fin} :
+theorem equiv_helper_cons_cons_iff {base : NatGtOne} {x y : Fin base.val} {xs ys : List base.Fin} :
   equiv.helper base (x::xs) (y::ys) ↔ x = y ∧ equiv.helper base xs ys := by
   simp only [equiv.helper]
 
-theorem equiv_cons_iff {base : NatGtOne} {x y : Fin base.val} {xs ys : TZNumeral base} :
+theorem cons_equiv_cons_iff {base : NatGtOne} {x y : Fin base.val} {xs ys : TZNumeral base} :
   cons x xs ≈ cons y ys ↔ x = y ∧ xs ≈ ys := by
   simp only [equiv, cons]
-  exact equiv_helper_cons_iff
+  exact equiv_helper_cons_cons_iff
 
 theorem equiv_helper_nil_iff {base : NatGtOne} {a : List base.Fin} :
   equiv.helper base [] a ↔ a.all (· == 0) := by
@@ -54,6 +54,13 @@ theorem ne_zero_of_not_zero_equiv {base : NatGtOne} {a : TZNumeral base} (h : ¬
   intro hc
   have : a.digits.all (· == 0) := by rw [hc]; exact List.all_nil
   exact absurd (equiv_zero_iff.mpr this) h
+
+theorem equiv_helper_cons_nil_iff {base : NatGtOne} {x : Fin base.val} {xs : List base.Fin} :
+  equiv.helper base (x::xs) [] ↔ x = 0 ∧ equiv.helper base xs [] := by
+  simp only [equiv.helper]
+
+theorem cons_equiv_zero_iff {base : NatGtOne} {x : Fin base.val} {xs : TZNumeral base} :
+  cons x xs ≈ 0 ↔ x = 0 ∧ xs ≈ 0 := equiv_helper_cons_nil_iff
 
 theorem equiv_helper_refl {base : NatGtOne} {a : List base.Fin} : equiv.helper base a a := by
   induction a  with
@@ -189,17 +196,17 @@ def decEquiv_helper {base : NatGtOne} (a b : List base.Fin) : Decidable (equiv.h
     if g : x = y then
       match decEquiv_helper xs ys with
       | isTrue p =>
-        have : equiv.helper base (x::xs) (y::ys) := equiv_helper_cons_iff.mpr (And.intro g p)
+        have : equiv.helper base (x::xs) (y::ys) := equiv_helper_cons_cons_iff.mpr (And.intro g p)
         isTrue this
       | isFalse p =>
         have h1 : ¬ (x = y ∧ equiv.helper base xs ys) := Classical.not_and_iff_not_or_not.mpr (.inr p)
         have h2 : ¬ equiv.helper base (x::xs) (y::ys) :=
-          (Classical.iff_iff_not_iff_not.mp equiv_helper_cons_iff).mpr h1
+          (Classical.iff_iff_not_iff_not.mp equiv_helper_cons_cons_iff).mpr h1
         isFalse h2
     else
       have h1 : ¬ (x = y ∧ equiv.helper base xs ys) := Classical.not_and_iff_not_or_not.mpr (.inl g)
       have h2 : ¬ equiv.helper base (x::xs) (y::ys) :=
-        (Classical.iff_iff_not_iff_not.mp equiv_helper_cons_iff).mpr h1
+        (Classical.iff_iff_not_iff_not.mp equiv_helper_cons_cons_iff).mpr h1
       isFalse h2
 
 instance instDecEquivHelper (base : NatGtOne) (a b : List base.Fin) : Decidable (equiv.helper base a b) :=
@@ -241,7 +248,7 @@ theorem eq_of_equiv_helper_of_noTrailingZero {base : NatGtOne} {a b : List base.
     match gb : b with
     | [] => exact eq_nil_of_equiv_helper_nil_of_noTrailingZero (equiv_helper_symm he) hna
     | y::ys =>
-      have h1 : x = y ∧ equiv.helper base xs ys := equiv_helper_cons_iff.mp he
+      have h1 : x = y ∧ equiv.helper base xs ys := equiv_helper_cons_cons_iff.mp he
       have h2 : xs.noTrailingZero ∧ (xs = [] → x ≠ 0) := List.tail_noTrailingZero_and_of hna
       have h3 : ys.noTrailingZero ∧ (ys = [] → y ≠ 0) := List.tail_noTrailingZero_and_of hnb
       exact List.cons_eq_cons.mpr (And.intro h1.left (ih h1.right h2.left h3.left))
@@ -280,7 +287,7 @@ theorem toNat_helper_eq_of_equiv_helper {base : NatGtOne} {a b : List base.Fin} 
       simp only [List.toNat_nil_eq]
       exact toNat_eq_zero_of_equiv_helper_nil (equiv_symm h)
     | y::ys =>
-      simp only [equiv_helper_cons_iff] at h
+      simp only [equiv_helper_cons_cons_iff] at h
       rw [List.cons_toNat_eq, List.cons_toNat_eq]
       simp only [h.left, ih h.right]
 
@@ -319,7 +326,7 @@ theorem equiv_helper_of_toNat_helper_eq {base : NatGtOne} {a b : List base.Fin} 
       exact equiv_helper_symm (equiv_helper_nil_of_toNat_eq_zero h)
     | y::ys =>
       simp only [List.cons_toNat_eq] at h
-      simp only [equiv_helper_cons_iff]
+      simp only [equiv_helper_cons_cons_iff]
       have : x.val = y.val ∧ xs.toNat base = ys.toNat base :=
         (Nat.add_mul_eq_iff_eq_and_eq_of (Fin.isLt x) (Fin.isLt y)).mp h
       exact And.intro (Fin.eq_of_val_eq this.left) (ih this.right)

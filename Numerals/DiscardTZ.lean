@@ -52,7 +52,7 @@ theorem equiv_helper_tonz_nil_tonz_of_equiv_helper_nil {base : NatGtOne} {n : ba
       simp only [h, BEq.rfl, Bool.and_self]
     else
       simp only [tonz, g, reduceIte]
-      simp only [equiv_helper_cons_iff, true_and]
+      simp only [equiv_helper_cons_cons_iff, true_and]
       assumption
 
 theorem equiv_helper_tonz_tonz_of_equiv_helper {base : NatGtOne} {n : base.Fin} {a b : List base.Fin}
@@ -63,7 +63,7 @@ theorem equiv_helper_tonz_tonz_of_equiv_helper {base : NatGtOne} {n : base.Fin} 
     rw [equiv_helper_iff_equiv_helper] at ⊢ h
     exact equiv_helper_tonz_nil_tonz_of_equiv_helper_nil h
   | x::xs, y::ys =>
-    rw [tonz_cons_eq, tonz_cons_eq, equiv_helper_cons_iff]
+    rw [tonz_cons_eq, tonz_cons_eq, equiv_helper_cons_cons_iff]
     exact And.intro rfl h
 
 theorem equiv_helper_tonz_singleton_of_equiv_helper_nil {base : NatGtOne} {n : base.Fin} {a : List base.Fin}
@@ -76,7 +76,7 @@ theorem equiv_helper_tonz_singleton_of_equiv_helper_nil {base : NatGtOne} {n : b
       simp only [tonz_succ_nil_eq g, equiv_helper_refl]
   | x::xs =>
     simp only [tonz_cons_eq]
-    exact equiv_helper_cons_iff.mpr (And.intro rfl h)
+    exact equiv_helper_cons_cons_iff.mpr (And.intro rfl h)
 
 theorem equiv_helper_tonz_cons_of_equiv_helper {base : NatGtOne} {n : base.Fin} {a b : List base.Fin}
   (h : equiv.helper base a b) : equiv.helper base (tonz n a) (n::b) := by
@@ -89,11 +89,11 @@ theorem equiv_helper_tonz_cons_of_equiv_helper {base : NatGtOne} {n : base.Fin} 
       simp only [List.all_cons, BEq.refl, Bool.true_and]
       assumption
     else
-      simp only [tonz_succ_nil_eq g, equiv_helper_cons_iff, true_and]
+      simp only [tonz_succ_nil_eq g, equiv_helper_cons_cons_iff, true_and]
       assumption
   | x::xs, y::ys =>
     simp only [tonz_cons_eq]
-    rw [equiv_helper_cons_iff]
+    rw [equiv_helper_cons_cons_iff]
     exact And.intro rfl h
 
 theorem tonz_noTrailingZero_of {base : NatGtOne} {n : base.Fin} {a : List base.Fin}

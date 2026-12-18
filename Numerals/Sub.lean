@@ -91,18 +91,6 @@ theorem sub_eq_zero_of_eq {base : NatGtOne} {a b : TZNumeral base} (h: a = b) :
     rw [←h]
     exact sub_eq_zero_of_equiv equiv_refl
 
-theorem hSub_helper_cons_nil_eq_of_le {base : NatGtOne} {x : base.Fin} {xs : List base.Fin}
-  {n : Nat} (h : n % base.val ≤ x.val ) : hSub.helper base (x::xs) [] n =
-    ⟨x.val - n % base.val, Nat.sub_sub_lt_of 0 (n % base.val) x.isLt⟩
-      :: hSub.helper base xs [] (n / base.val) := by
-    simp only [hSub.helper, hSub.helper.doDigit, h, reduceDIte]
-
-theorem hSub_helper_cons_nil_eq_of_not_le {base : NatGtOne} {x : base.Fin} {xs : List base.Fin}
-  {n : Nat} (h : ¬ n % base.val ≤ x.val ) : hSub.helper base (x::xs) [] n =
-    ⟨base.val + x.val - n % base.val, Nat.add_sub_lt_of_not_le base.val_pos h⟩
-      :: hSub.helper base xs [] (1 + n / base.val) := by
-    simp only [hSub.helper, hSub.helper.doDigit, h, reduceDIte]
-
 theorem hSub_helper_cons_nil_eq {base : NatGtOne} {x : base.Fin} {xs : List base.Fin} {n : Nat} :
   hSub.helper base (x::xs) [] n =
     if h : n % base.val ≤ x.val then
@@ -111,14 +99,9 @@ theorem hSub_helper_cons_nil_eq {base : NatGtOne} {x : base.Fin} {xs : List base
     else
       ⟨base.val + x.val - n % base.val, Nat.add_sub_lt_of_not_le base.val_pos h⟩
         :: hSub.helper base xs [] (1 + n / base.val) := by
-    if h : n % base.val ≤ x.val then
-      simp only [h]
-      exact hSub_helper_cons_nil_eq_of_le h
-    else
-      simp only [h]
-      exact hSub_helper_cons_nil_eq_of_not_le h
+    by_cases h : n % base.val ≤ x.val <;> simp only [hSub.helper, hSub.helper.doDigit, h, reduceDIte]
 
-theorem hSub_helper_cons_cons {base : NatGtOne} {x y : base.Fin} {xs ys: List base.Fin} {n : Nat} :
+theorem hSub_helper_cons_cons_eq {base : NatGtOne} {x y : base.Fin} {xs ys: List base.Fin} {n : Nat} :
   hSub.helper base (x::xs) (y::ys)  n =
     if h : ((y.val + n) % base.val) ≤ x.val then
       ⟨x.val - (y.val + n) % base.val, Nat.sub_sub_lt_of 0 ((y.val + n) % base.val) x.isLt⟩
@@ -143,27 +126,39 @@ theorem hSub_helper_succ_cons_eq {base : NatGtOne} {a ys : List base.Fin} {y : b
       simp only
       rw [Nat.add_assoc, Nat.add_comm 1 n]
 
-theorem hSub_helper_of_equiv_helper {base : NatGtOne} {a b c: List base.Fin} {n : Nat}
+theorem hSub_helper_eq_of_equiv_helper {base : NatGtOne} {a b c: List base.Fin} {n : Nat}
   (hbc: equiv.helper base b c) : hSub.helper base a b n = hSub.helper base a c n := by
-    induction a generalizing b c with
+    induction a generalizing b c n with
     | nil => simp only [hSub.helper]
     | cons x xs ih =>
       match b, c with
       | [], [] => rfl
       | y::ys, [] =>
-        have h1 : (y::ys).all (· == 0) := equiv_helper_nil_iff.mp (equiv_helper_symm hbc)
-        have h2 : y = 0 ∧ ys.all (· == 0) := by
-          rw [List.all_cons,  Bool.and_eq_true, beq_iff_eq] at h1
-          exact h1
-        simp only [h2.left]
-        sorry
+        rw [equiv_helper_cons_nil_iff] at hbc
+        have h1 : hSub.helper base xs ys (n / base.val)
+                = hSub.helper base xs [] (n / base.val) := ih hbc.right
+        have h2 : hSub.helper base xs ys (1 + n / base.val)
+                = hSub.helper base xs [] (1 + n / base.val) := ih hbc.right
+        simp only [hSub_helper_cons_cons_eq, hSub_helper_cons_nil_eq]
+        simp only [hbc.left, OfNat.ofNat, FinBase.ofNat, Nat.zero_mod, Nat.zero_add, h1, h2]
       | [], z::zs =>
-        have : (z::zs).all (· == 0) := equiv_helper_nil_iff.mp hbc
-        sorry
+        rw [equiv_helper_iff_equiv_helper, equiv_helper_cons_nil_iff] at hbc
+        have h1 : hSub.helper base xs [] (n / base.val)
+                = hSub.helper base xs zs (n / base.val) := ih (equiv_helper_symm hbc.right)
+        have h2 : hSub.helper base xs [] (1 + n / base.val)
+                = hSub.helper base xs zs (1 + n / base.val) := ih (equiv_helper_symm hbc.right)
+        simp only [hSub_helper_cons_cons_eq, hSub_helper_cons_nil_eq]
+        simp only [hbc.left, OfNat.ofNat, FinBase.ofNat, Nat.zero_mod, Nat.zero_add, h1, h2]
       | y::ys, z::zs =>
-        have : y = z ∧ equiv.helper base ys zs := equiv_helper_cons_iff.mp hbc
-        rw [hSub_helper_cons_cons]
-        sorry
+        rw [equiv_helper_cons_cons_iff] at hbc
+        have h1 : hSub.helper base xs ys ((↑z + n) / base.val)
+                = hSub.helper base xs zs ((↑z + n) / base.val) := ih hbc.right
+        have h2 : hSub.helper base xs ys (1 + (↑z + n) / base.val)
+                = hSub.helper base xs zs (1 + (↑z + n) / base.val) := ih hbc.right
+        simp only [hSub_helper_cons_cons_eq, hbc.left]
+        split
+        · rw [List.cons_eq_cons]; exact And.intro rfl h1
+        · rw [List.cons_eq_cons]; exact And.intro rfl h2
 
 theorem sub_eq_of_equiv {base : NatGtOne} {a b c: TZNumeral base} (h: b ≈ c) :
   a - b = a - c := by
