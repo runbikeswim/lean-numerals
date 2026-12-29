@@ -27,24 +27,40 @@ numerals in positional notation.
 -/
 
 set_option linter.all true
-/-
-TODO: remove and resolve
--/
-set_option linter.missingDocs false
 
 section NatGtOne
 
+/--
+`NatGtOne` is the type of natural numbers greater than one, used as bases for
+positional numeral systems. A base must be at least 2 for a positional system
+to be meaningful.
+-/
 def NatGtOne := { n : Nat // 1 < n } deriving DecidableEq
 
+/-- The base 2 (binary). -/
 abbrev base2 : NatGtOne := ⟨2, by decide⟩
+
+/-- The base 8 (octal). -/
 abbrev base8 : NatGtOne := ⟨8, by decide⟩
+
+/-- The base 10 (decimal). -/
 abbrev base10 : NatGtOne := ⟨10, by decide⟩
+
+/-- The base 16 (hexadecimal). -/
 abbrev base16 : NatGtOne := ⟨16, by decide⟩
 
+/--
+`FinBase base` is the type of digits valid for `base`, i.e. natural numbers
+less than `base.val`. This is an abbreviation for `Fin base.val`.
+-/
 abbrev FinBase (base : NatGtOne) : Type := Fin base.val
 
 namespace NatGtOne
 
+/--
+`Fin base` is the type of digits valid for `base`, i.e. natural numbers
+less than `base.val`. This is an abbreviation for `FinBase base`.
+-/
 abbrev Fin (base : NatGtOne) : Type := FinBase base
 
 theorem val_pos {base : NatGtOne} : 0 < base.val :=
@@ -53,10 +69,16 @@ theorem val_pos {base : NatGtOne} : 0 < base.val :=
 theorem val_ne_zero {base : NatGtOne} : base.val ≠ 0 :=
   Nat.ne_zero_of_lt base.val_pos
 
+/--
+`zero base` is the digit `0` as an element of `base.Fin`.
+-/
 def zero (base : NatGtOne) : base.Fin := ⟨0, base.val_pos⟩
 
 theorem zero_coe_eq {base : NatGtOne} : (base.zero : Nat) = 0 := rfl
 
+/--
+`one base` is the digit `1` as an element of `base.Fin`.
+-/
 def one (base : NatGtOne) : base.Fin := ⟨1, base.property⟩
 
 instance instNeZeroNatGtOne (base : NatGtOne) : NeZero base.val := ⟨base.val_ne_zero⟩
@@ -79,6 +101,11 @@ namespace FinBase
 
 instance coeToNat (base : NatGtOne) : CoeOut base.Fin Nat := ⟨Fin.toNat⟩
 
+/--
+`ne_zero_imp_coe_ne_zero α β` is the proposition that for all `a : α`,
+if `a ≠ 0` then `(a : β) ≠ 0`. This expresses that the coercion from `α` to `β`
+preserves non-zero-ness.
+-/
 abbrev ne_zero_imp_coe_ne_zero (α β : Type) [CoeOut α β] [Zero α] [Zero β] : Prop :=
   ∀ a : α , a ≠ 0 → (a : β) ≠ 0
 
@@ -115,13 +142,20 @@ def ofNat {base : NatGtOne} (n : Nat) : base.Fin := ⟨n % base.val, Nat.mod_lt 
 
 instance coeOfNat (base : NatGtOne) : Coe Nat base.Fin := ⟨ofNat⟩
 
-theorem coeToNat_coeOfNat_eq_mod {base : NatGtOne} {n : Nat} : ((n : base.Fin) : Nat) = n % base.val := rfl
+theorem coeToNat_coeOfNat_eq_mod {base : NatGtOne} {n : Nat} :
+  ((n : base.Fin) : Nat) = n % base.val := rfl
 
-theorem coeToNat_ofNat_eq_mod {base : NatGtOne} {n : Nat} : CoeOut.coe (@ofNat base n) = n % base.val:= rfl
+theorem coeToNat_ofNat_eq_mod {base : NatGtOne} {n : Nat} :
+  CoeOut.coe (@ofNat base n) = n % base.val:= rfl
 
-theorem ofNat_toNat_eq_mod {base : NatGtOne} (n : Nat) : (@ofNat base n).toNat = n % base.val := by
-  simp only [Fin.toNat]
-  exact coeToNat_ofNat_eq_mod
+theorem ofNat_toNat_eq_mod {base : NatGtOne} (n : Nat) :
+  (@ofNat base n).toNat = n % base.val := by
+    simp only [Fin.toNat]
+    exact coeToNat_ofNat_eq_mod
+
+theorem ofNat_toNat_eq_of_lt {base : NatGtOne} {n : Nat} (h : n < base.val) :
+  (@ofNat base n).toNat = n := by
+    rw [@ofNat_toNat_eq_mod base n, Nat.mod_eq_of_lt h]
 
 theorem ofNat_coe_cancel {base : NatGtOne} {x : base.Fin} : ofNat ↑x = x :=
   Fin.ofNat_val_eq_self x
@@ -129,8 +163,9 @@ theorem ofNat_coe_cancel {base : NatGtOne} {x : base.Fin} : ofNat ↑x = x :=
 instance instOfNat (base : NatGtOne) (n : Nat) : OfNat (base.Fin) n := ⟨ofNat n⟩
 instance instCoeNat (base : NatGtOne) : Coe Nat (base.Fin) := ⟨ofNat⟩
 
-theorem ofNat_mod_eq {base : NatGtOne} (n : Nat) : @ofNat base (n % base.val) = ofNat n := by
-  simp only [ofNat, Nat.mod_mod]
+theorem ofNat_mod_eq {base : NatGtOne} (n : Nat) :
+  @ofNat base (n % base.val) = ofNat n := by
+    simp only [ofNat, Nat.mod_mod]
 
 theorem eq_zero_iff_eq_zero {base : NatGtOne} (x : base.Fin) : x = 0 ↔ x = @ofNat base 0 := by
   simp only [OfNat.ofNat, ofNat, (Nat.mod_eq_iff_lt base.val_ne_zero).mpr base.val_pos]
@@ -159,6 +194,10 @@ section List
 
 namespace List
 
+/--
+`mapCoe` maps a coercion over a list, converting `List α` to `List β`
+when a `CoeOut α β` instance is available.
+-/
 def mapCoe {α β : Type} [CoeOut α β] (l : List α) : List β := l.map (CoeOut.coe ·)
 
 theorem nil_mapCoe_eq_nil {α β : Type} [CoeOut α β] :
@@ -187,6 +226,10 @@ theorem mapCoe_mapCoe_eq_mapCoe {α β : Type} [ca : CoeOut α β] [cb : CoeOut 
     rw [List.mapCoe.eq_def, CoeOut.coe.eq_def, hcb]
     simp only [id_eq, map_id_fun']
 
+/--
+`toListNat` converts a list of digits (`List base.Fin`) to a list of
+natural numbers (`List Nat`) by coercing each digit to its underlying `Nat` value.
+-/
 def toListNat {base : NatGtOne} (l : List base.Fin) : List Nat := (l : List Nat)
 
 theorem toListNat_nil_eq {base : NatGtOne} : @toListNat base [] = [] := nil_coe_eq_nil
@@ -197,6 +240,12 @@ theorem toListNat_singleton_eq {base : NatGtOne} {a : Fin base.val} :
 theorem cons_toListNat_eq {base : NatGtOne} {a : Fin base.val} {as : List base.Fin} :
   (a::as).toListNat = ↑a :: as.toListNat := cons_coe_eq_coe_cons_coe
 
+/--
+`noTrailingZero l` is the proposition that list `l` has no trailing zeros.
+Since digits are stored in little-endian order (least significant digit first),
+a "trailing zero" in the list corresponds to a "leading zero" in the
+conventional big-endian representation. For an empty list, this is vacuously true.
+-/
 def noTrailingZero {α : Type} [Zero α] [DecidableEq α] (l : List α) : Prop :=
  (h : l ≠ []) → l.getLast h ≠ 0
 
@@ -285,6 +334,9 @@ theorem noTrailingZero_imp_toListNat_noTrailingZero {base : NatGtOne} (l : List 
   l.noTrailingZero → l.toListNat.noTrailingZero :=
   noTrailingZero_imp_coe_noTrailingZero_of FinBase.ne_zero_imp_coeToNat_ne_zero l
 
+/--
+`decNoTrailingZero l` decides whether list `l` has no trailing zeros.
+-/
 def decNoTrailingZero {α : Type} [Zero α] [DecidableEq α] (l : List α) : Decidable (l.noTrailingZero) :=
   match l with
   | [] => isTrue (by intro h; contradiction)
@@ -302,6 +354,12 @@ def decNoTrailingZero {α : Type} [Zero α] [DecidableEq α] (l : List α) : Dec
 instance instdDecNoTrailingZero (α : Type) [Zero α] [DecidableEq α] (l : List α) : Decidable (l.noTrailingZero) :=
   l.decNoTrailingZero
 
+/--
+`toNat l base` converts a list of digits (in little-endian order) to the
+natural number it represents in the given base. The list is interpreted as
+digits of a positional numeral system where the head of the list is the
+least significant digit.
+-/
 def toNat {α : Type} [CoeOut α Nat] (l : List α) (base : NatGtOne) : Nat :=
   helper l.mapCoe base 1 0 where
     helper (a : List Nat) (base : NatGtOne) (factor acc : Nat) : Nat  :=
@@ -383,6 +441,7 @@ which represents the number `12` in base ten.
 -/
 @[ext]
 structure TZNumeral (base : NatGtOne) where
+  /-- The list of digits in little-endian order (least significant digit first). -/
   digits : List base.Fin
   deriving Repr
 
@@ -418,6 +477,11 @@ end Base
 
 section ToString
 
+/--
+`toString.doDigits base digits` converts a list of digits to a list of their
+string representations. For base 16, digits 10-15 are rendered as "a"-"f".
+For other bases, digits are rendered as decimal numbers.
+-/
 def toString.doDigits (base : NatGtOne) (digits : List base.Fin) : List String :=
     match digits with
     | [] => []
@@ -438,6 +502,14 @@ def toString.doDigits (base : NatGtOne) (digits : List base.Fin) : List String :
       else
         s!"{digit}"
 
+/--
+`toString n` renders a `TZNumeral` as a string. The output format depends on the base:
+- Base 2: prefixed with `0b` (e.g., `0b101`)
+- Base 8: prefixed with `0o` (e.g., `0o17`)
+- Base 10: no prefix (e.g., `123`)
+- Base 16: prefixed with `0x` (e.g., `0x1a2b`)
+- Other bases: enclosed in parentheses with comma-separated decimal digits (e.g., `(60)1,45`)
+-/
 def toString {base : NatGtOne} (n : TZNumeral base) : String :=
   let s := toString.doDigits base n.digits
   let r := if s = [] then ["0"] else s.reverse
@@ -454,6 +526,9 @@ end ToString
 
 section Zero
 
+/--
+`zero` is the `TZNumeral` representing zero, with an empty digit list.
+-/
 abbrev zero {base : NatGtOne} : TZNumeral base := ⟨[]⟩
 
 /--
@@ -481,6 +556,9 @@ end Zero
 
 section One
 
+/--
+`one` is the `TZNumeral` representing one, with a single digit `1`.
+-/
 abbrev one {base : NatGtOne} : TZNumeral base where
   digits := [base.one]
 
@@ -563,6 +641,11 @@ theorem cons_ne_zero {base : NatGtOne} (x : Fin base.val) (y : TZNumeral base) :
   have h3 : (cons x y).digits ≠ [] := by rw [h2]; exact List.cons_ne_nil x y.digits
   exact absurd h1 h3
 
+/--
+`uncons a h` decomposes a non-zero `TZNumeral` into its least significant digit
+and the remaining digits. The proof `h` that `a ≠ 0` is required to ensure the
+digit list is non-empty.
+-/
 def uncons {base : NatGtOne} (a : TZNumeral base) (h : a ≠ 0) : base.Fin × (TZNumeral base) :=
   match g : a.digits with
   | [] => absurd (eq_zero_of_digits_eq_nil a g) h
@@ -576,6 +659,10 @@ end Cons
 
 section ToListNat
 
+/--
+`toListNat n` returns the digits of `n` as a list of natural numbers,
+in little-endian order (least significant digit first).
+-/
 abbrev toListNat {base : NatGtOne} (n : TZNumeral base) : List Nat :=  n.digits.toListNat
 
 theorem zero_toList_eq_nil {base : NatGtOne} : (@zero base).toListNat = [] := by
@@ -593,6 +680,9 @@ end ToListNat
 
 section toNat
 
+/--
+`toNat n` converts a `TZNumeral` to the natural number it represents.
+-/
 def toNat {base : NatGtOne} (n : TZNumeral base) : Nat := n.digits.toNat base
 
 theorem toNat_zero_eq_zero {base : NatGtOne} : (@zero base).toNat = 0 := rfl
@@ -606,6 +696,10 @@ end toNat
 
 section NoTrailingZero
 
+/--
+`noTrailingZero n` is the proposition that the `TZNumeral` `n` has no trailing zeros
+in its digit list (i.e., no leading zeros in the conventional big-endian representation).
+-/
 def noTrailingZero {base : NatGtOne} (n : TZNumeral base) : Prop :=
   n.digits.noTrailingZero
 
@@ -683,6 +777,7 @@ By this, every natural number has a unique representation for the given `base`.
 -/
 @[ext]
 structure Numeral (base : NatGtOne) extends TZNumeral base where
+  /-- Proof that this numeral has no trailing zeros, ensuring a unique representation. -/
   noTZ : toTZNumeral.noTrailingZero
   deriving Repr
 
@@ -704,6 +799,9 @@ end ToString
 
 section Zero
 
+/--
+`zero` is the `Numeral` representing zero, with an empty digit list.
+-/
 abbrev zero {base : NatGtOne} : Numeral base := {
       toTZNumeral := TZNumeral.zero,
       noTZ := TZNumeral.zero_noTrailingZero
@@ -731,6 +829,9 @@ end Zero
 
 section One
 
+/--
+`one` is the `Numeral` representing one, with a single digit `1`.
+-/
 abbrev one {base : NatGtOne} : Numeral base := {
     toTZNumeral := TZNumeral.one,
     noTZ := TZNumeral.one_noTrailingZero
@@ -776,6 +877,10 @@ theorem ne_iff_digits_ne {base : NatGtOne} (a b : Numeral base) :
   a ≠ b ↔ a.digits ≠ b.digits :=
   Classical.iff_iff_not_iff_not.mp (eq_iff_digits_eq a b)
 
+/--
+`decEq a b` decides whether two `Numeral`s are equal by comparing their
+underlying `TZNumeral` representations.
+-/
 def decEq {base : NatGtOne} (a b : Numeral base) : Decidable (a = b) :=
   if g : a.toTZNumeral = b.toTZNumeral then
     isTrue ((eq_iff_toTZNumeral_eq a b).mpr g)

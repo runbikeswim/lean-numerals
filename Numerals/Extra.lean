@@ -201,6 +201,144 @@ theorem add_sub_add_mul_sub_sub_eq_of {a b x y base : Nat}
   rw (occs := .pos [1]) [Nat.add_assoc]
   rw [Nat.add_sub_assoc h9 base, Nat.add_sub_cancel_left base]
 
+/-
+n ≤ ↑x + base.val * xs.toNat base
+↑x < base.val
+⊢ n / base.val ≤ xs.toNat base
+
+a := n
+b := base.val
+c := ↑x
+d := xs.toNat base
+-/
+
+theorem div_le_of_le_of_lt {a b c d : Nat} (ha : a ≤ c + b * d) (hb : c < b) : a / b ≤ d := by
+  have h0 : 0 < b := (Nat.lt_of_le_of_lt (Nat.zero_le c) hb)
+  have h1 : b > 0 := Nat.gt_of_not_le (Nat.not_le_of_lt h0)
+  have h2 : (c + b * d) / b = d := by
+    calc (c + b * d) / b = (b * d + c) / b := by rw [Nat.add_comm]
+      _ = d + c / b := Nat.mul_add_div h1 d c
+      _ = d + 0 := by rw [(Nat.div_eq_zero_iff_lt h0).mpr hb]
+      _ = d := Nat.add_zero d
+  exact Nat.le_trans (Nat.div_le_div_right ha) (Nat.le_of_eq h2)
+
+/-
+↑z + base.val * zs.toNat base + n ≤ ↑x + base.val * xs.toNat base
+(↑z + n) % base.val ≤ ↑x
+⊢ zs.toNat base + ((↑z + n) / base.val) ≤ xs.toNat base
+
+a := n
+b := base.val
+c : ↑x
+d := xs.toNat base
+e := ↑z
+f := zs.toNat base
+-/
+
+theorem add_div_le_of_le_of_lt {a b c d e f : Nat} (ha : e + b * f + a ≤ c + b * d) (hb : c < b) :
+  f + (e + a) / b ≤ d := by
+    have h0 : 0 < b := (Nat.lt_of_le_of_lt (Nat.zero_le c) hb)
+    have h1 : b > 0 := Nat.gt_of_not_le (Nat.not_le_of_lt h0)
+    have h2 : (c + b * d) / b = d := by
+      calc (c + b * d) / b = (b * d + c) / b := by rw [Nat.add_comm c (b * d)]
+        _ = d + c / b := Nat.mul_add_div h1 d c
+        _ = d + 0 := by rw [(Nat.div_eq_zero_iff_lt h0).mpr hb]
+        _ = d := Nat.add_zero d
+    have h3 : (e + b * f + a) / b ≤ (c + b * d) / b := Nat.div_le_div_right ha
+    have h4 : (e + b * f + a) / b = f + (e + a) / b := by
+      calc (e + b * f + a) / b = (b * f + e + a) / b := by rw [Nat.add_comm e (b * f)]
+        _ = (b * f + (e + a)) / b := by rw [Nat.add_assoc (b * f) e a]
+        _ = f + (e + a) / b := Nat.mul_add_div h1 f (e + a)
+    rwa [← h2, ← h4] -- exact h3
+
+
+/-
+theorem div_lt_div_of_lt_of_dvd {a b d : Nat} (hdb : d ∣ b) (h : a < b) : a / d < b / d
+-/
+theorem div_succ_le_of_lt_mul {a b c : Nat} (habc: a < b * c) (hb : 0 < b) : a / b + 1 ≤ c := by
+  have h1 : b * c / b = c := Nat.div_eq_of_eq_mul_left hb (Nat.mul_comm b c)
+  have h2 : a / b < b * c / b := Nat.div_lt_div_of_lt_of_dvd (Nat.dvd_mul_right b c) habc
+  exact Nat.succ_le_of_lt (by rwa [h1] at h2)
+
+/-
+theorem div_succ_le_of_pos_of_le_mul {a b c : Nat} (hab : 0 < a % b) (habc : a ≤ b * c) (hb : 0 < b) : a / b + 1 ≤ c := by
+  let a' := b * (a / b)
+  have h1 : a = a' + a % b := by
+    unfold a'
+    rw (occs := .pos [1]) [← Nat.div_add_mod a b]
+  have h2 : a' < a := by rw [h1]; exact Nat.lt_add_of_pos_right hab
+  have h3 : a' < b * c := Nat.lt_of_lt_of_le h2 habc
+  have h4 : a' / b + 1 ≤ c := div_succ_le_of_lt_mul h3 hb
+  have h5 : a' / b = a / b := by
+    unfold a'
+    exact Nat.mul_div_cancel_left (a / b) hb
+  rwa [← h5]
+-/
+
+/-
+¬ n % base.val ≤ ↑x
+n ≤ ↑x + base.val * xs.toNat base
+x < b
+⊢ n / base.val + 1 ≤ xs.toNat base
+
+a := n
+b := base.val
+c := ↑x
+d := xs.toNat base
+-/
+
+theorem succ_div_le_of_not_le_of_le_of_lt {a b c d : Nat} (habc : ¬ a % b ≤ c)
+  (hacbd : a ≤ c + b * d) (hb : c < b) : a / b + 1 ≤ d := by
+    rw [Nat.add_comm c (b * d)] at hacbd
+    let a' := a - a % b
+    have h1 : 0 < b := Nat.lt_of_le_of_lt (Nat.zero_le c) hb
+    have h2 : c < a % b := Nat.lt_of_not_le habc
+    have h3 : c < a := Nat.lt_of_lt_of_le h2 (Nat.mod_le a b)
+    have h4 : a - a % b < a - c := Nat.sub_lt_sub_left h3 h2
+    have h5 : a - c ≤ b * d := Nat.sub_le_of_le_add hacbd
+    have h6 : a' < b * d := by
+      unfold a'
+      exact Nat.lt_of_lt_of_le h4 h5
+    have h7 : a' / b + 1 ≤ d := div_succ_le_of_lt_mul h6 h1
+    have h8 : a / b = a' / b := by
+      unfold a'
+      exact Nat.div_eq_sub_mod_div
+    rwa [h8]
+
+/-
+↑z + base.val * zs.toNat base + n ≤ ↑x + base.val * xs.toNat base
+¬ (↑z + n) % base.val ≤ ↑x
+⊢ zs.toNat base + ((↑z + n) / base.val + 1) ≤ xs.toNat base
+
+a := n
+b := base.val
+c := ↑x
+d := xs.toNat base
+e := ↑z
+f := zs.toNat base
+-/
+
+theorem succ_add_add_div_le_of_not_le_of_le_of_lt {a b c d e f : Nat} (habc : ¬ (e + a) % b ≤ c)
+  (hacbd : e + b * f + a ≤ c + b * d) (hb : c < b) : f + (e + a) / b + 1 ≤ d := by
+    let a' := e + b * f + a
+    have h1 : 0 < b := Nat.lt_of_le_of_lt (Nat.zero_le c) hb
+    have h2 : e + b * f + a = b * f + (e + a) := by
+      rw [Nat.add_comm e (b * f), Nat.add_assoc (b * f) e a]
+    have h3 : a' = b * f + (e + a) := by
+      unfold a'
+      exact h2
+    have h4 : ¬ a' % b ≤ c := by
+      unfold a'
+      rw [h2, Nat.mul_add_mod]
+      exact habc
+    have h5 : a' ≤ c + b * d := by unfold a'; exact hacbd
+    have h6 : a' / b + 1 ≤ d := succ_div_le_of_not_le_of_le_of_lt h4 h5 hb
+    have h7 : (e + b * f + a) / b = f + (e + a) / b := by
+      rw [h2]
+      exact Nat.mul_add_div h1 f (e + a)
+    unfold a' at h6
+    rwa [h7] at h6
+
 end Nat
 
 section List

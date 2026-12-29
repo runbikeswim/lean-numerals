@@ -157,6 +157,12 @@ theorem le_helper_total {base : NatGtOne} {a b : List base.Fin} :
 theorem le_total {base : NatGtOne} (a b : TZNumeral base) :
    a ≤ b ∨ b ≤ a := le_helper_total
 
+theorem le_helper_of_not_le_helper {base : NatGtOne} {a b : List base.Fin} (h : ¬ le.helper base b a) :
+  le.helper base a b := Or.resolve_left le_helper_total h
+
+theorem le_of_not_le {base : NatGtOne} {a b : TZNumeral base} (h : ¬ b ≤ a) :
+  a ≤ b := le_helper_of_not_le_helper h
+
 section LessThanOrEqualTo_Equiv
 
 theorem le_helper_of_le_helper_of_equiv_helper {base : NatGtOne} {a b c : List base.Fin}
@@ -371,7 +377,7 @@ theorem le_helper_of_toNat_le {base : NatGtOne} {a b : List base.Fin}
       simp only [le.helper]
       if g: equiv.helper base xs ys then
         simp only [g, reduceIte]
-        rw [toNat_helper_eq_of_equiv_helper g] at h
+        rw [toNat_eq_of_equiv_helper g] at h
         exact Nat.le_of_add_le_add_right h
       else
         simp only [g, reduceIte]

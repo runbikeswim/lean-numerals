@@ -275,7 +275,7 @@ theorem toNat_eq_zero_of_equiv_helper_nil {base : NatGtOne} {a : List base.Fin}
 theorem toNat_eq_zero_of_zero_equiv {base : NatGtOne} {a : TZNumeral base} (h: 0 ≈ a) :
   a.toNat = 0 := toNat_eq_zero_of_equiv_helper_nil h
 
-theorem toNat_helper_eq_of_equiv_helper {base : NatGtOne} {a b : List base.Fin} (h: equiv.helper base a b) :
+theorem toNat_eq_of_equiv_helper {base : NatGtOne} {a b : List base.Fin} (h: equiv.helper base a b) :
   a.toNat base = b.toNat base := by
   induction a generalizing b with
   | nil =>
@@ -292,7 +292,7 @@ theorem toNat_helper_eq_of_equiv_helper {base : NatGtOne} {a b : List base.Fin} 
       simp only [h.left, ih h.right]
 
 theorem toNat_eq_of_equiv {base : NatGtOne} {a b : TZNumeral base} (h: a ≈ b) :
-  a.toNat = b.toNat := toNat_helper_eq_of_equiv_helper h
+  a.toNat = b.toNat := toNat_eq_of_equiv_helper h
 
 theorem equiv_helper_nil_of_toNat_eq_zero {base : NatGtOne} {a : List base.Fin}
   (h: a.toNat base = 0) : equiv.helper base [] a := by
@@ -336,7 +336,7 @@ theorem equiv_of_toNat_eq {base : NatGtOne} {a b : TZNumeral base}
 
 theorem equiv_helper_iff_toNat_helper_eq {base : NatGtOne} {a b : List base.Fin} :
   equiv.helper base a b ↔ a.toNat base = b.toNat base :=
-  Iff.intro toNat_helper_eq_of_equiv_helper equiv_helper_of_toNat_helper_eq
+  Iff.intro toNat_eq_of_equiv_helper equiv_helper_of_toNat_helper_eq
 
 theorem equiv_iff_toNat_eq {base : NatGtOne} {a b : TZNumeral base} :
   a ≈ b ↔ a.toNat = b.toNat := equiv_helper_iff_toNat_helper_eq
