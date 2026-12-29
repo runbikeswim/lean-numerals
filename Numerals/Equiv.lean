@@ -11,115 +11,115 @@ namespace TZNumeral
 section Equivalence
 
 def equiv {base : NatGtOne} (a b : TZNumeral base) : Prop :=
-  helper base a.digits b.digits where
-  helper (base : NatGtOne) : List base.Fin → List base.Fin → Prop
+  doDigits base a.digits b.digits where
+  doDigits (base : NatGtOne) : List base.Fin → List base.Fin → Prop
   | [], [] => True
-  | x::xs, [] => x = 0 ∧ helper base xs []
-  | [], y::ys => y = 0 ∧ helper base [] ys
-  | x::xs, y::ys => x = y ∧ helper base xs ys
+  | x::xs, [] => x = 0 ∧ doDigits base xs []
+  | [], y::ys => y = 0 ∧ doDigits base [] ys
+  | x::xs, y::ys => x = y ∧ doDigits base xs ys
 
 instance instHasEquiv {base : NatGtOne} : HasEquiv (TZNumeral base) := ⟨equiv⟩
 
-theorem equiv_iff_equiv_helper_digits {base : NatGtOne} {a b : TZNumeral base} :
-  a ≈ b ↔ equiv.helper base a.digits b.digits := by simp only [equiv]
+theorem equiv_iff_equiv_do_digits_digits {base : NatGtOne} {a b : TZNumeral base} :
+  a ≈ b ↔ equiv.doDigits base a.digits b.digits := by simp only [equiv]
 
-theorem equiv_helper_cons_cons_iff {base : NatGtOne} {x y : Fin base.val} {xs ys : List base.Fin} :
-  equiv.helper base (x::xs) (y::ys) ↔ x = y ∧ equiv.helper base xs ys := by
-  simp only [equiv.helper]
+theorem equiv_do_digits_cons_cons_iff {base : NatGtOne} {x y : Fin base.val} {xs ys : List base.Fin} :
+  equiv.doDigits base (x::xs) (y::ys) ↔ x = y ∧ equiv.doDigits base xs ys := by
+  simp only [equiv.doDigits]
 
 theorem cons_equiv_cons_iff {base : NatGtOne} {x y : Fin base.val} {xs ys : TZNumeral base} :
   cons x xs ≈ cons y ys ↔ x = y ∧ xs ≈ ys := by
   simp only [equiv, cons]
-  exact equiv_helper_cons_cons_iff
+  exact equiv_do_digits_cons_cons_iff
 
-theorem equiv_helper_nil_iff {base : NatGtOne} {a : List base.Fin} :
-  equiv.helper base [] a ↔ a.all (· == 0) := by
+theorem equiv_do_digits_nil_iff {base : NatGtOne} {a : List base.Fin} :
+  equiv.doDigits base [] a ↔ a.all (· == 0) := by
   induction a with
   | nil =>
-    simp only [List.all_nil, equiv.helper]
+    simp only [List.all_nil, equiv.doDigits]
   | cons x xs ih =>
-    simp only [equiv.helper, List.all_cons, Bool.and_eq_true, ih, beq_iff_eq]
+    simp only [equiv.doDigits, List.all_cons, Bool.and_eq_true, ih, beq_iff_eq]
 
 theorem equiv_zero_iff {base : NatGtOne} {a : TZNumeral base} : 0 ≈ a ↔ a.digits.all (· == 0) := by
   simp only [equiv, ← zero_eq_zero]
-  exact equiv_helper_nil_iff
+  exact equiv_do_digits_nil_iff
 
-theorem equiv_helper_nil_nil {base : NatGtOne} : equiv.helper base [] [] :=
-  equiv_helper_nil_iff.mpr (List.all_nil)
+theorem equiv_do_digits_nil_nil {base : NatGtOne} : equiv.doDigits base [] [] :=
+  equiv_do_digits_nil_iff.mpr (List.all_nil)
 
 theorem equiv_zero_zero {base : NatGtOne} : @zero base ≈ @zero base:=
-  equiv_helper_nil_nil
+  equiv_do_digits_nil_nil
 
 theorem ne_zero_of_not_zero_equiv {base : NatGtOne} {a : TZNumeral base} (h : ¬ 0 ≈ a) : a ≠ 0 := by
   intro hc
   have : a.digits.all (· == 0) := by rw [hc]; exact List.all_nil
   exact absurd (equiv_zero_iff.mpr this) h
 
-theorem equiv_helper_cons_nil_iff {base : NatGtOne} {x : Fin base.val} {xs : List base.Fin} :
-  equiv.helper base (x::xs) [] ↔ x = 0 ∧ equiv.helper base xs [] := by
-  simp only [equiv.helper]
+theorem equiv_do_digits_cons_nil_iff {base : NatGtOne} {x : Fin base.val} {xs : List base.Fin} :
+  equiv.doDigits base (x::xs) [] ↔ x = 0 ∧ equiv.doDigits base xs [] := by
+  simp only [equiv.doDigits]
 
 theorem cons_equiv_zero_iff {base : NatGtOne} {x : Fin base.val} {xs : TZNumeral base} :
-  cons x xs ≈ 0 ↔ x = 0 ∧ xs ≈ 0 := equiv_helper_cons_nil_iff
+  cons x xs ≈ 0 ↔ x = 0 ∧ xs ≈ 0 := equiv_do_digits_cons_nil_iff
 
-theorem equiv_helper_refl {base : NatGtOne} {a : List base.Fin} : equiv.helper base a a := by
+theorem equiv_do_digits_refl {base : NatGtOne} {a : List base.Fin} : equiv.doDigits base a a := by
   induction a  with
   | nil =>
-    simp only [equiv.helper]
+    simp only [equiv.doDigits]
   | cons x xs ih =>
-    simp only [equiv.helper, ih, true_and]
+    simp only [equiv.doDigits, ih, true_and]
 
 theorem equiv_refl {base : NatGtOne} {a : TZNumeral base} : a ≈ a := by
-  exact equiv_helper_refl
+  exact equiv_do_digits_refl
 
-theorem equiv_helper_symm {base : NatGtOne} {a b : List base.Fin}
-  (hab : equiv.helper base a b) : equiv.helper base b a := by
+theorem equiv_do_digits_symm {base : NatGtOne} {a b : List base.Fin}
+  (hab : equiv.doDigits base a b) : equiv.doDigits base b a := by
   induction a generalizing b with
   | nil =>
     induction b with
     | nil => exact hab
     | cons y ys ihy =>
-      unfold equiv.helper at ⊢ hab
+      unfold equiv.doDigits at ⊢ hab
       exact And.intro hab.left (ihy hab.right)
   | cons x xs ihx =>
     match b with
     | [] | y::ys =>
-      unfold equiv.helper at ⊢ hab
+      unfold equiv.doDigits at ⊢ hab
       rw [hab.left]
       exact And.intro rfl (ihx hab.right)
 
-theorem equiv_helper_iff_equiv_helper {base : NatGtOne} {a b : List base.Fin} :
-  equiv.helper base a b ↔ equiv.helper base b a :=
-  Iff.intro equiv_helper_symm equiv_helper_symm
+theorem equiv_do_digits_iff_equiv_do_digits {base : NatGtOne} {a b : List base.Fin} :
+  equiv.doDigits base a b ↔ equiv.doDigits base b a :=
+  Iff.intro equiv_do_digits_symm equiv_do_digits_symm
 
 theorem equiv_symm {base : NatGtOne} {a b : TZNumeral base} (hab : a ≈ b) : b ≈ a := by
-  exact equiv_helper_symm hab
+  exact equiv_do_digits_symm hab
 
 theorem equiv_iff_equiv {base : NatGtOne} {a b : TZNumeral base} : a ≈ b ↔ b ≈ a :=
   Iff.intro equiv_symm equiv_symm
 
-theorem equiv_helper_trans_nil {base : NatGtOne} {a b : List base.Fin}
-  (ha : equiv.helper base [] a) (hab : equiv.helper base a b) : equiv.helper base [] b := by
+theorem equiv_do_digits_trans_nil {base : NatGtOne} {a b : List base.Fin}
+  (ha : equiv.doDigits base [] a) (hab : equiv.doDigits base a b) : equiv.doDigits base [] b := by
   induction a generalizing b with
   | nil => exact hab
   | cons x xs ih =>
-    unfold equiv.helper at ha hab
+    unfold equiv.doDigits at ha hab
     match b with
     | [] =>
       simp only at hab
       exact ih ha.right hab.right
     | z::zs =>
-      unfold equiv.helper
+      unfold equiv.doDigits
       simp only at ⊢ hab
       have : z = 0 := by rw [ha.left] at hab; exact (Eq.symm hab.left)
       exact And.intro this (ih ha.right hab.right)
 
-theorem equiv_helper_trans {base : NatGtOne} {a b c : List base.Fin}
-  (hab : equiv.helper base a b) (hbc : equiv.helper base b c) : equiv.helper base a c := by
+theorem equiv_do_digits_trans {base : NatGtOne} {a b c : List base.Fin}
+  (hab : equiv.doDigits base a b) (hbc : equiv.doDigits base b c) : equiv.doDigits base a c := by
   induction a generalizing b c with
-  | nil => exact equiv_helper_trans_nil hab hbc
+  | nil => exact equiv_do_digits_trans_nil hab hbc
   | cons x xs ihx =>
-    unfold equiv.helper at ⊢ hab hbc
+    unfold equiv.doDigits at ⊢ hab hbc
     match b, c with
     | [], [] => simp only at ⊢ hab hbc; exact hab
     | y::ys, [] =>
@@ -137,7 +137,7 @@ theorem equiv_helper_trans {base : NatGtOne} {a b c : List base.Fin}
 
 theorem equiv_trans {base : NatGtOne} {a b c : TZNumeral base}
   (hab : a ≈ b) (hbc : b ≈ c) : a ≈ c := by
-  exact equiv_helper_trans hab hbc
+  exact equiv_do_digits_trans hab hbc
 
 theorem equivalence {base: NatGtOne} :
   Equivalence (equiv : (TZNumeral base) → (TZNumeral base) → Prop) :=
@@ -147,73 +147,73 @@ theorem equivalence {base: NatGtOne} :
     by unfold equiv; intro a b c hab hbc; exact equiv_trans hab hbc
   ⟩
 
-theorem not_equiv_helper_of_not_equiv_helper {base : NatGtOne} {a b : List base.Fin}
-  (h : ¬ equiv.helper base a b) : ¬ equiv.helper base b a := by
+theorem not_equiv_do_digits_of_not_equiv_do_digits {base : NatGtOne} {a b : List base.Fin}
+  (h : ¬ equiv.doDigits base a b) : ¬ equiv.doDigits base b a := by
   intro h1
-  have : equiv.helper base a b := equiv_helper_symm h1
+  have : equiv.doDigits base a b := equiv_do_digits_symm h1
   contradiction
 
 theorem not_equiv_of_not_equiv {base : NatGtOne} {a b : TZNumeral base}
-  (h : ¬ a ≈ b) : ¬ b ≈ a := not_equiv_helper_of_not_equiv_helper h
+  (h : ¬ a ≈ b) : ¬ b ≈ a := not_equiv_do_digits_of_not_equiv_do_digits h
 
-theorem not_equiv_helper_of_equiv_helper_of_not_equiv_helper {base : NatGtOne} {a b c : List base.Fin}
-  (hab : equiv.helper base a b) (hbc : ¬ equiv.helper base b c) : ¬ equiv.helper base a c := by
+theorem not_equiv_do_digits_of_equiv_do_digits_of_not_equiv_do_digits {base : NatGtOne} {a b c : List base.Fin}
+  (hab : equiv.doDigits base a b) (hbc : ¬ equiv.doDigits base b c) : ¬ equiv.doDigits base a c := by
   intro hac
-  have : equiv.helper base b c := equiv_helper_trans (equiv_helper_symm hab) hac
+  have : equiv.doDigits base b c := equiv_do_digits_trans (equiv_do_digits_symm hab) hac
   contradiction
 
 theorem not_equiv_of_equiv_of_not_equiv {base : NatGtOne} {a b c : TZNumeral base}
-  (hab : a ≈ b) (hbc : ¬ b ≈ c) : ¬ a ≈ c := not_equiv_helper_of_equiv_helper_of_not_equiv_helper hab hbc
+  (hab : a ≈ b) (hbc : ¬ b ≈ c) : ¬ a ≈ c := not_equiv_do_digits_of_equiv_do_digits_of_not_equiv_do_digits hab hbc
 
-theorem not_equiv_helper_of_not_equiv_helper_of_equiv_helper {base : NatGtOne} {a b c : List base.Fin}
-  (hab : ¬ equiv.helper base a b) (hbc : equiv.helper base b c) : ¬ equiv.helper base a c := by
+theorem not_equiv_do_digits_of_not_equiv_do_digits_of_equiv_do_digits {base : NatGtOne} {a b c : List base.Fin}
+  (hab : ¬ equiv.doDigits base a b) (hbc : equiv.doDigits base b c) : ¬ equiv.doDigits base a c := by
   intro hac
-  have : equiv.helper base a b := equiv_helper_trans hac (equiv_helper_symm hbc)
+  have : equiv.doDigits base a b := equiv_do_digits_trans hac (equiv_do_digits_symm hbc)
   contradiction
 
 theorem not_equiv_of_not_equiv_of_equiv {base : NatGtOne} {a b c : TZNumeral base}
-  (hab : ¬ a ≈ b) (hbc : b ≈ c) : ¬ a ≈ c := not_equiv_helper_of_not_equiv_helper_of_equiv_helper hab hbc
+  (hab : ¬ a ≈ b) (hbc : b ≈ c) : ¬ a ≈ c := not_equiv_do_digits_of_not_equiv_do_digits_of_equiv_do_digits hab hbc
 
-def decEquiv_helper_zero {base : NatGtOne} (a : List base.Fin) :  Decidable (equiv.helper base [] a) :=
+def decEquiv_do_digits_zero {base : NatGtOne} (a : List base.Fin) :  Decidable (equiv.doDigits base [] a) :=
   if g : a.all (· == 0) then
-    have : equiv.helper base [] a := equiv_zero_iff.mpr g
+    have : equiv.doDigits base [] a := equiv_zero_iff.mpr g
     isTrue this
   else
-    have : ¬ equiv.helper base [] a := (Classical.iff_iff_not_iff_not.mp equiv_zero_iff).mpr g
+    have : ¬ equiv.doDigits base [] a := (Classical.iff_iff_not_iff_not.mp equiv_zero_iff).mpr g
     isFalse this
 
-def decEquiv_helper {base : NatGtOne} (a b : List base.Fin) : Decidable (equiv.helper base a b) :=
+def decEquiv_do_digits {base : NatGtOne} (a b : List base.Fin) : Decidable (equiv.doDigits base a b) :=
   match a, b with
-  | [], [] => isTrue (equiv_helper_refl)
-  | [], y::ys => decEquiv_helper_zero (y::ys)
+  | [], [] => isTrue (equiv_do_digits_refl)
+  | [], y::ys => decEquiv_do_digits_zero (y::ys)
   | x::xs, [] =>
-    match decEquiv_helper_zero (x::xs) with
-    | isTrue p => isTrue (equiv_helper_symm p)
+    match decEquiv_do_digits_zero (x::xs) with
+    | isTrue p => isTrue (equiv_do_digits_symm p)
     | isFalse p =>
-      have : ¬ equiv.helper base (x::xs) [] := (Classical.iff_iff_not_iff_not.mp equiv_helper_iff_equiv_helper).mp p
+      have : ¬ equiv.doDigits base (x::xs) [] := (Classical.iff_iff_not_iff_not.mp equiv_do_digits_iff_equiv_do_digits).mp p
       isFalse this
   | x::xs, y::ys =>
     if g : x = y then
-      match decEquiv_helper xs ys with
+      match decEquiv_do_digits xs ys with
       | isTrue p =>
-        have : equiv.helper base (x::xs) (y::ys) := equiv_helper_cons_cons_iff.mpr (And.intro g p)
+        have : equiv.doDigits base (x::xs) (y::ys) := equiv_do_digits_cons_cons_iff.mpr (And.intro g p)
         isTrue this
       | isFalse p =>
-        have h1 : ¬ (x = y ∧ equiv.helper base xs ys) := Classical.not_and_iff_not_or_not.mpr (.inr p)
-        have h2 : ¬ equiv.helper base (x::xs) (y::ys) :=
-          (Classical.iff_iff_not_iff_not.mp equiv_helper_cons_cons_iff).mpr h1
+        have h1 : ¬ (x = y ∧ equiv.doDigits base xs ys) := Classical.not_and_iff_not_or_not.mpr (.inr p)
+        have h2 : ¬ equiv.doDigits base (x::xs) (y::ys) :=
+          (Classical.iff_iff_not_iff_not.mp equiv_do_digits_cons_cons_iff).mpr h1
         isFalse h2
     else
-      have h1 : ¬ (x = y ∧ equiv.helper base xs ys) := Classical.not_and_iff_not_or_not.mpr (.inl g)
-      have h2 : ¬ equiv.helper base (x::xs) (y::ys) :=
-        (Classical.iff_iff_not_iff_not.mp equiv_helper_cons_cons_iff).mpr h1
+      have h1 : ¬ (x = y ∧ equiv.doDigits base xs ys) := Classical.not_and_iff_not_or_not.mpr (.inl g)
+      have h2 : ¬ equiv.doDigits base (x::xs) (y::ys) :=
+        (Classical.iff_iff_not_iff_not.mp equiv_do_digits_cons_cons_iff).mpr h1
       isFalse h2
 
-instance instDecEquivHelper (base : NatGtOne) (a b : List base.Fin) : Decidable (equiv.helper base a b) :=
-  decEquiv_helper a b
+instance instDecEquivHelper (base : NatGtOne) (a b : List base.Fin) : Decidable (equiv.doDigits base a b) :=
+  decEquiv_do_digits a b
 
 def decEquiv {base : NatGtOne} (a b : TZNumeral base) : Decidable (a ≈ b) :=
-  decEquiv_helper a.digits b.digits
+  decEquiv_do_digits a.digits b.digits
 
 instance instDecEquiv {base : NatGtOne} (a b : TZNumeral base) : Decidable (a ≈ b) := decEquiv a b
 
@@ -221,13 +221,13 @@ end Equivalence
 
 section Equiv_NoTrailingZero
 
-theorem eq_nil_of_equiv_helper_nil_of_noTrailingZero {base : NatGtOne} {a : List base.Fin}
-  (he : equiv.helper base [] a) (hn : a.noTrailingZero) : a = [] := by
+theorem eq_nil_of_equiv_do_digits_nil_of_noTrailingZero {base : NatGtOne} {a : List base.Fin}
+  (he : equiv.doDigits base [] a) (hn : a.noTrailingZero) : a = [] := by
   match g : a with
   | [] => rfl
   | x::xs =>
     have h1 : x::xs ≠ [] := List.cons_ne_nil x xs
-    have h2 : (x::xs).all (· = 0) := equiv_helper_nil_iff.mp he
+    have h2 : (x::xs).all (· = 0) := equiv_do_digits_nil_iff.mp he
     have h3 : (x::xs).getLast h1 = 0 :=
       beq_iff_eq.mp (List.getLast_true_of_all_true_of_ne_nil (x::xs) (· == 0) h2 h1)
     have h5 : (x::xs).getLast h1 ≠ 0 := by
@@ -238,66 +238,66 @@ theorem eq_nil_of_equiv_helper_nil_of_noTrailingZero {base : NatGtOne} {a : List
 theorem eq_zero_of_equiv_zero_of_noTrailingZero {base : NatGtOne} {a : TZNumeral base}
   (he : 0 ≈ a) (hn : noTrailingZero a) : a = 0 := by
   simp only [OfNat.ofNat, Zero.zero, zero, noTrailingZero, equiv, eq_iff_digits_eq] at ⊢ he hn
-  exact eq_nil_of_equiv_helper_nil_of_noTrailingZero he hn
+  exact eq_nil_of_equiv_do_digits_nil_of_noTrailingZero he hn
 
-theorem eq_of_equiv_helper_of_noTrailingZero {base : NatGtOne} {a b : List base.Fin} (he : equiv.helper base a b)
+theorem eq_of_equiv_do_digits_of_noTrailingZero {base : NatGtOne} {a b : List base.Fin} (he : equiv.doDigits base a b)
   (hna : a.noTrailingZero) (hnb : b.noTrailingZero) : a = b := by
   induction a generalizing b with
-  | nil => exact Eq.symm (eq_nil_of_equiv_helper_nil_of_noTrailingZero he hnb)
+  | nil => exact Eq.symm (eq_nil_of_equiv_do_digits_nil_of_noTrailingZero he hnb)
   | cons x xs ih =>
     match gb : b with
-    | [] => exact eq_nil_of_equiv_helper_nil_of_noTrailingZero (equiv_helper_symm he) hna
+    | [] => exact eq_nil_of_equiv_do_digits_nil_of_noTrailingZero (equiv_do_digits_symm he) hna
     | y::ys =>
-      have h1 : x = y ∧ equiv.helper base xs ys := equiv_helper_cons_cons_iff.mp he
+      have h1 : x = y ∧ equiv.doDigits base xs ys := equiv_do_digits_cons_cons_iff.mp he
       have h2 : xs.noTrailingZero ∧ (xs = [] → x ≠ 0) := List.tail_noTrailingZero_and_of hna
       have h3 : ys.noTrailingZero ∧ (ys = [] → y ≠ 0) := List.tail_noTrailingZero_and_of hnb
       exact List.cons_eq_cons.mpr (And.intro h1.left (ih h1.right h2.left h3.left))
 
 theorem eq_of_equiv_of_noTrailingZero {base : NatGtOne} {a b : TZNumeral base} (he : a ≈ b)
   (hna : noTrailingZero a) (hnb : noTrailingZero b) : a = b :=
-  (eq_iff_digits_eq a b).mpr (eq_of_equiv_helper_of_noTrailingZero he hna hnb)
+  (eq_iff_digits_eq a b).mpr (eq_of_equiv_do_digits_of_noTrailingZero he hna hnb)
 
 end Equiv_NoTrailingZero
 
 section ToNat_Equiv
 
-theorem toNat_eq_zero_of_equiv_helper_nil {base : NatGtOne} {a : List base.Fin}
-  (h: equiv.helper base [] a) : a.toNat base = 0 := by
+theorem toNat_eq_zero_of_equiv_do_digits_nil {base : NatGtOne} {a : List base.Fin}
+  (h: equiv.doDigits base [] a) : a.toNat base = 0 := by
   induction a with
   | nil => exact List.toNat_nil_eq
   | cons x xs ih =>
-    simp only [equiv_helper_nil_iff, List.all_cons, Bool.and_eq_true] at h
+    simp only [equiv_do_digits_nil_iff, List.all_cons, Bool.and_eq_true] at h
     have h1 : x = 0 := beq_iff_eq.mp h.left
-    have h2 : xs.toNat base = 0 := ih (equiv_helper_nil_iff.mpr h.right)
+    have h2 : xs.toNat base = 0 := ih (equiv_do_digits_nil_iff.mpr h.right)
     simp only [List.cons_toNat_eq, h1, CoeOut.coe, h2, Nat.mul_zero,  Nat.add_zero]
     rfl
 
 theorem toNat_eq_zero_of_zero_equiv {base : NatGtOne} {a : TZNumeral base} (h: 0 ≈ a) :
-  a.toNat = 0 := toNat_eq_zero_of_equiv_helper_nil h
+  a.toNat = 0 := toNat_eq_zero_of_equiv_do_digits_nil h
 
-theorem toNat_eq_of_equiv_helper {base : NatGtOne} {a b : List base.Fin} (h: equiv.helper base a b) :
+theorem toNat_eq_of_equiv_do_digits {base : NatGtOne} {a b : List base.Fin} (h: equiv.doDigits base a b) :
   a.toNat base = b.toNat base := by
   induction a generalizing b with
   | nil =>
     simp only [List.toNat_nil_eq]
-    exact Eq.symm (toNat_eq_zero_of_equiv_helper_nil h)
+    exact Eq.symm (toNat_eq_zero_of_equiv_do_digits_nil h)
   | cons x xs ih =>
     match b with
     | [] =>
       simp only [List.toNat_nil_eq]
-      exact toNat_eq_zero_of_equiv_helper_nil (equiv_symm h)
+      exact toNat_eq_zero_of_equiv_do_digits_nil (equiv_symm h)
     | y::ys =>
-      simp only [equiv_helper_cons_cons_iff] at h
+      simp only [equiv_do_digits_cons_cons_iff] at h
       rw [List.cons_toNat_eq, List.cons_toNat_eq]
       simp only [h.left, ih h.right]
 
 theorem toNat_eq_of_equiv {base : NatGtOne} {a b : TZNumeral base} (h: a ≈ b) :
-  a.toNat = b.toNat := toNat_eq_of_equiv_helper h
+  a.toNat = b.toNat := toNat_eq_of_equiv_do_digits h
 
-theorem equiv_helper_nil_of_toNat_eq_zero {base : NatGtOne} {a : List base.Fin}
-  (h: a.toNat base = 0) : equiv.helper base [] a := by
+theorem equiv_do_digits_nil_of_toNat_eq_zero {base : NatGtOne} {a : List base.Fin}
+  (h: a.toNat base = 0) : equiv.doDigits base [] a := by
   induction a with
-  | nil => exact equiv_helper_refl
+  | nil => exact equiv_do_digits_refl
   | cons x xs ih =>
     simp only [List.cons_toNat_eq] at h
     have h1 : x = 0 := Fin.eq_of_val_eq (Nat.eq_zero_of_add_eq_zero_right h)
@@ -307,39 +307,39 @@ theorem equiv_helper_nil_of_toNat_eq_zero {base : NatGtOne} {a : List base.Fin}
       cases h2 with
       | inl h2l => exact absurd h2l base.val_ne_zero
       | inr h2r => exact h2r
-    have h4 : equiv.helper base [] xs := ih h3
-    have h5 : (xs.all fun x ↦ x == 0) = true := equiv_helper_nil_iff.mp h4
-    simp only [equiv_helper_nil_iff, List.all_cons, Bool.and_eq_true]
+    have h4 : equiv.doDigits base [] xs := ih h3
+    have h5 : (xs.all fun x ↦ x == 0) = true := equiv_do_digits_nil_iff.mp h4
+    simp only [equiv_do_digits_nil_iff, List.all_cons, Bool.and_eq_true]
     exact And.intro (beq_iff_eq.mpr h1) h5
 
 theorem equiv_zero_of_toNat_eq_zero {base : NatGtOne} {a : TZNumeral base} (h: a.toNat = 0) :
-  0 ≈ a := equiv_helper_nil_of_toNat_eq_zero h
+  0 ≈ a := equiv_do_digits_nil_of_toNat_eq_zero h
 
-theorem equiv_helper_of_toNat_helper_eq {base : NatGtOne} {a b : List base.Fin} (h: a.toNat base = b.toNat base) :
-  equiv.helper base a b := by
+theorem equiv_do_digits_of_toNat_do_digits_eq {base : NatGtOne} {a b : List base.Fin} (h: a.toNat base = b.toNat base) :
+  equiv.doDigits base a b := by
   induction a generalizing b with
-  | nil => rw [List.toNat_nil_eq] at h; exact equiv_helper_nil_of_toNat_eq_zero (Eq.symm h)
+  | nil => rw [List.toNat_nil_eq] at h; exact equiv_do_digits_nil_of_toNat_eq_zero (Eq.symm h)
   | cons x xs ih =>
     match g: b with
     | [] =>
       rw [List.toNat_nil_eq] at h
-      exact equiv_helper_symm (equiv_helper_nil_of_toNat_eq_zero h)
+      exact equiv_do_digits_symm (equiv_do_digits_nil_of_toNat_eq_zero h)
     | y::ys =>
       simp only [List.cons_toNat_eq] at h
-      simp only [equiv_helper_cons_cons_iff]
+      simp only [equiv_do_digits_cons_cons_iff]
       have : x.val = y.val ∧ xs.toNat base = ys.toNat base :=
         (Nat.add_mul_eq_iff_eq_and_eq_of (Fin.isLt x) (Fin.isLt y)).mp h
       exact And.intro (Fin.eq_of_val_eq this.left) (ih this.right)
 
 theorem equiv_of_toNat_eq {base : NatGtOne} {a b : TZNumeral base}
-  (h: a.toNat = b.toNat) : a ≈ b := equiv_helper_of_toNat_helper_eq h
+  (h: a.toNat = b.toNat) : a ≈ b := equiv_do_digits_of_toNat_do_digits_eq h
 
-theorem equiv_helper_iff_toNat_helper_eq {base : NatGtOne} {a b : List base.Fin} :
-  equiv.helper base a b ↔ a.toNat base = b.toNat base :=
-  Iff.intro toNat_eq_of_equiv_helper equiv_helper_of_toNat_helper_eq
+theorem equiv_do_digits_iff_toNat_do_digits_eq {base : NatGtOne} {a b : List base.Fin} :
+  equiv.doDigits base a b ↔ a.toNat base = b.toNat base :=
+  Iff.intro toNat_eq_of_equiv_do_digits equiv_do_digits_of_toNat_do_digits_eq
 
 theorem equiv_iff_toNat_eq {base : NatGtOne} {a b : TZNumeral base} :
-  a ≈ b ↔ a.toNat = b.toNat := equiv_helper_iff_toNat_helper_eq
+  a ≈ b ↔ a.toNat = b.toNat := equiv_do_digits_iff_toNat_do_digits_eq
 
 end ToNat_Equiv
 

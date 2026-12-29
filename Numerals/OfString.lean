@@ -184,21 +184,21 @@ def parseDigit (s : String.Slice) (base : NatGtOne) : String.Slice × (ParserRes
     )
 
 def parseDigits (s : String.Slice) (base : NatGtOne) : String.Slice × (ParserResult (List (Fin base.val))) :=
-  helper s.positions.toList where
-  helper (l : List { p // p ≠ s.endPos}) :=
+  doDigits s.positions.toList where
+  doDigits (l : List { p // p ≠ s.endPos}) :=
   match l with
   | [] => (s.sliceFrom s.endPos, .success [])
   | x::xs =>
     match parseDigit (s.sliceFrom x) base with
     | (t, .failure e) => (t, .failure e)
     | (_, .success n) =>
-      match helper xs with
+      match doDigits xs with
       | (u, .success d) => (u, .success (n :: d))
       | (u, .failure e) => (u, .failure e)
 
 def parseDecimalNumberSeq (s : String.Slice) (base : NatGtOne) : String.Slice × (ParserResult (List (Fin base.val))) :=
-  helper (s.split ',').toList where
-  helper (l : List String.Slice) :=
+  doDigits (s.split ',').toList where
+  doDigits (l : List String.Slice) :=
     match l with
     | [] => (s.sliceFrom s.endPos, .success [])
     | x::xs =>
@@ -209,7 +209,7 @@ def parseDecimalNumberSeq (s : String.Slice) (base : NatGtOne) : String.Slice ×
         )
       | some n =>
         if g : n < base.val then
-          match helper xs  with
+          match doDigits xs  with
           | (u, .failure e) => (u, .failure e)
           | (u, .success d) => (u, .success (⟨n, g⟩ :: d))
         else

@@ -71,11 +71,11 @@ def threeHundredSixtyBase60 : Numeral ⟨60, by decide⟩ where
 #eval s!"{threeHundredSixtyBase60}"
 
 def fibonacci (n : Nat) : Numeral10 :=
-  (helper n zeroBase10 oneBase10).fst where
-  helper (n : Nat) (a b : Numeral10) : Numeral10 × Numeral10 :=
+  (doDigits n zeroBase10 oneBase10).fst where
+  doDigits (n : Nat) (a b : Numeral10) : Numeral10 × Numeral10 :=
   match n with
   | 0 => (a, b)
-  | k + 1 => helper k b (a + b)
+  | k + 1 => doDigits k b (a + b)
 
 -/
 def main : IO Unit := do

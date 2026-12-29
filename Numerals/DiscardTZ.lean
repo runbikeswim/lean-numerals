@@ -29,71 +29,71 @@ theorem tonz_succ_nil_eq {base : NatGtOne} {n : base.Fin} (h : n ≠ 0) :
 theorem tonz_cons_eq {base : NatGtOne} {n x : base.Fin} {xs : List base.Fin} : tonz n (x::xs) = n::x::xs := by
   simp only [tonz]
 
-theorem equiv_helper_tonz_cons {base : NatGtOne} {n : base.Fin} {a : List base.Fin} :
-  equiv.helper base (tonz n a) (n::a) := by
+theorem equiv_do_digits_tonz_cons {base : NatGtOne} {n : base.Fin} {a : List base.Fin} :
+  equiv.doDigits base (tonz n a) (n::a) := by
   match a with
   | [] =>
     if g : n = 0 then
-      simp only [g, tonz_zero_nil_eq, equiv_helper_nil_iff, List.all, BEq.rfl, Bool.and_self]
+      simp only [g, tonz_zero_nil_eq, equiv_do_digits_nil_iff, List.all, BEq.rfl, Bool.and_self]
     else
-      simp only [tonz, g, reduceIte, equiv_helper_refl]
+      simp only [tonz, g, reduceIte, equiv_do_digits_refl]
   | x::xs =>
-    simp only [tonz, equiv_helper_refl]
+    simp only [tonz, equiv_do_digits_refl]
 
-theorem equiv_helper_tonz_nil_tonz_of_equiv_helper_nil {base : NatGtOne} {n : base.Fin} {a : List base.Fin}
-  (h : equiv.helper base [] a) : equiv.helper base (tonz n []) (tonz n a) := by
+theorem equiv_do_digits_tonz_nil_tonz_of_equiv_do_digits_nil {base : NatGtOne} {n : base.Fin} {a : List base.Fin}
+  (h : equiv.doDigits base [] a) : equiv.doDigits base (tonz n []) (tonz n a) := by
   match a with
-  | [] => exact equiv_helper_refl
+  | [] => exact equiv_do_digits_refl
   | x::xs =>
     if g : n = 0 then
       simp only [tonz_cons_eq, g, tonz_zero_nil_eq]
-      rw [equiv_helper_nil_iff, List.all_cons]
-      rw [equiv_helper_nil_iff] at h
+      rw [equiv_do_digits_nil_iff, List.all_cons]
+      rw [equiv_do_digits_nil_iff] at h
       simp only [h, BEq.rfl, Bool.and_self]
     else
       simp only [tonz, g, reduceIte]
-      simp only [equiv_helper_cons_cons_iff, true_and]
+      simp only [equiv_do_digits_cons_cons_iff, true_and]
       assumption
 
-theorem equiv_helper_tonz_tonz_of_equiv_helper {base : NatGtOne} {n : base.Fin} {a b : List base.Fin}
-  (h : equiv.helper base a b) : equiv.helper base (tonz n a) (tonz n b) := by
+theorem equiv_do_digits_tonz_tonz_of_equiv_do_digits {base : NatGtOne} {n : base.Fin} {a b : List base.Fin}
+  (h : equiv.doDigits base a b) : equiv.doDigits base (tonz n a) (tonz n b) := by
   match a, b with
-  | [], _ => exact equiv_helper_tonz_nil_tonz_of_equiv_helper_nil h
+  | [], _ => exact equiv_do_digits_tonz_nil_tonz_of_equiv_do_digits_nil h
   | _, [] =>
-    rw [equiv_helper_iff_equiv_helper] at ⊢ h
-    exact equiv_helper_tonz_nil_tonz_of_equiv_helper_nil h
+    rw [equiv_do_digits_iff_equiv_do_digits] at ⊢ h
+    exact equiv_do_digits_tonz_nil_tonz_of_equiv_do_digits_nil h
   | x::xs, y::ys =>
-    rw [tonz_cons_eq, tonz_cons_eq, equiv_helper_cons_cons_iff]
+    rw [tonz_cons_eq, tonz_cons_eq, equiv_do_digits_cons_cons_iff]
     exact And.intro rfl h
 
-theorem equiv_helper_tonz_singleton_of_equiv_helper_nil {base : NatGtOne} {n : base.Fin} {a : List base.Fin}
-  (h : equiv.helper base a []) : equiv.helper base (tonz n a) [n] := by
+theorem equiv_do_digits_tonz_singleton_of_equiv_do_digits_nil {base : NatGtOne} {n : base.Fin} {a : List base.Fin}
+  (h : equiv.doDigits base a []) : equiv.doDigits base (tonz n a) [n] := by
   match a with
   | [] =>
     if g : n = 0 then
-      simp only [g, tonz_zero_nil_eq, equiv_helper_nil_iff, List.all, BEq.refl, Bool.true_and]
+      simp only [g, tonz_zero_nil_eq, equiv_do_digits_nil_iff, List.all, BEq.refl, Bool.true_and]
     else
-      simp only [tonz_succ_nil_eq g, equiv_helper_refl]
+      simp only [tonz_succ_nil_eq g, equiv_do_digits_refl]
   | x::xs =>
     simp only [tonz_cons_eq]
-    exact equiv_helper_cons_cons_iff.mpr (And.intro rfl h)
+    exact equiv_do_digits_cons_cons_iff.mpr (And.intro rfl h)
 
-theorem equiv_helper_tonz_cons_of_equiv_helper {base : NatGtOne} {n : base.Fin} {a b : List base.Fin}
-  (h : equiv.helper base a b) : equiv.helper base (tonz n a) (n::b) := by
+theorem equiv_do_digits_tonz_cons_of_equiv_do_digits {base : NatGtOne} {n : base.Fin} {a b : List base.Fin}
+  (h : equiv.doDigits base a b) : equiv.doDigits base (tonz n a) (n::b) := by
   match a, b with
-  | _, [] => exact equiv_helper_tonz_singleton_of_equiv_helper_nil h
+  | _, [] => exact equiv_do_digits_tonz_singleton_of_equiv_do_digits_nil h
   | [], _ =>
     if g : n = 0 then
       simp only [g, tonz_zero_nil_eq]
-      rw [equiv_helper_nil_iff] at ⊢ h
+      rw [equiv_do_digits_nil_iff] at ⊢ h
       simp only [List.all_cons, BEq.refl, Bool.true_and]
       assumption
     else
-      simp only [tonz_succ_nil_eq g, equiv_helper_cons_cons_iff, true_and]
+      simp only [tonz_succ_nil_eq g, equiv_do_digits_cons_cons_iff, true_and]
       assumption
   | x::xs, y::ys =>
     simp only [tonz_cons_eq]
-    rw [equiv_helper_cons_cons_iff]
+    rw [equiv_do_digits_cons_cons_iff]
     exact And.intro rfl h
 
 theorem tonz_noTrailingZero_of {base : NatGtOne} {n : base.Fin} {a : List base.Fin}
@@ -117,43 +117,43 @@ end Tonz
 section DiscardTZ
 
 def discardTZ {base : NatGtOne} (n : TZNumeral base) : TZNumeral base :=
-  ⟨helper base n.digits⟩ where
-  helper (base : NatGtOne) : List base.Fin → List base.Fin
+  ⟨doDigits base n.digits⟩ where
+  doDigits (base : NatGtOne) : List base.Fin → List base.Fin
   | [] => []
-  | x::xs => tonz x (helper base xs)
+  | x::xs => tonz x (doDigits base xs)
 
-theorem discardTZ_helper_nil_eq_nil {base : NatGtOne} : discardTZ.helper base [] = [] := by
-  unfold discardTZ.helper
+theorem discardTZ_do_digits_nil_eq_nil {base : NatGtOne} : discardTZ.doDigits base [] = [] := by
+  unfold discardTZ.doDigits
   rfl
 
 theorem discardTZ_zero_eq_zero {base : NatGtOne} : @discardTZ base zero = zero := by
-  simp only [discardTZ, discardTZ_helper_nil_eq_nil]
+  simp only [discardTZ, discardTZ_do_digits_nil_eq_nil]
 
-theorem discardTZ_helper_noTrailingZero {base : NatGtOne} {l : List base.Fin} :
-  (discardTZ.helper base l).noTrailingZero := by
+theorem discardTZ_do_digits_noTrailingZero {base : NatGtOne} {l : List base.Fin} :
+  (discardTZ.doDigits base l).noTrailingZero := by
   induction l with
-  | nil => simp only [discardTZ_helper_nil_eq_nil]; exact List.nil_noTrailingZero
+  | nil => simp only [discardTZ_do_digits_nil_eq_nil]; exact List.nil_noTrailingZero
   | cons x xy ih =>
-    simp only [discardTZ.helper]
+    simp only [discardTZ.doDigits]
     exact tonz_noTrailingZero_of ih
 
 theorem discardTZ_noTrailingZero {base : NatGtOne} {n : TZNumeral base} :
   n.discardTZ.noTrailingZero := by
   unfold noTrailingZero discardTZ
-  exact discardTZ_helper_noTrailingZero
+  exact discardTZ_do_digits_noTrailingZero
 
-theorem equiv_helper_discardTZ_helper {base : NatGtOne} {l : List base.Fin} :
-  equiv.helper base (discardTZ.helper base l) l := by
+theorem equiv_do_digits_discardTZ_do_digits {base : NatGtOne} {l : List base.Fin} :
+  equiv.doDigits base (discardTZ.doDigits base l) l := by
   induction l with
-  | nil => simp only [discardTZ.helper, equiv_helper_refl]
+  | nil => simp only [discardTZ.doDigits, equiv_do_digits_refl]
   | cons x xs ih =>
-    simp only [discardTZ.helper]
-    exact equiv_helper_tonz_cons_of_equiv_helper ih
+    simp only [discardTZ.doDigits]
+    exact equiv_do_digits_tonz_cons_of_equiv_do_digits ih
 
 theorem discardTZ_equiv {base : NatGtOne} {n : TZNumeral base} :
   n.discardTZ ≈ n := by
   unfold discardTZ
-  exact equiv_helper_discardTZ_helper
+  exact equiv_do_digits_discardTZ_do_digits
 
 end DiscardTZ
 

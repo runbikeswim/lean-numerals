@@ -140,13 +140,13 @@ section Subtraction
 #eval ((⟨[3, 2]⟩ : TZNumeral base10) - 0)
 #eval ((⟨[0]⟩ : TZNumeral base10) - 0)               -- trailing zero pruned
 
--- hSub.helper tests
-#eval TZNumeral.hSub.helper base10 [1] [] 0
-#eval TZNumeral.hSub.helper base10 [1] [0] 0
-#eval TZNumeral.hSub.helper base10 [1] [0, 0, 0] 0
-#eval TZNumeral.hSub.helper base10 [1] [1] 0
-#eval TZNumeral.hSub.helper base10 [1] [1, 0] 0
-#eval TZNumeral.hSub.helper base10 [1] [1, 0, 0] 0
+-- hSub.doDigits tests
+#eval TZNumeral.hSub.doDigits base10 [1] [] 0
+#eval TZNumeral.hSub.doDigits base10 [1] [0] 0
+#eval TZNumeral.hSub.doDigits base10 [1] [0, 0, 0] 0
+#eval TZNumeral.hSub.doDigits base10 [1] [1] 0
+#eval TZNumeral.hSub.doDigits base10 [1] [1, 0] 0
+#eval TZNumeral.hSub.doDigits base10 [1] [1, 0, 0] 0
 
 end Subtraction
 
